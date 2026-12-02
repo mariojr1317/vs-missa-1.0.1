@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-and-deploy:
@@ -132,30 +132,36 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python3 - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
           from pathlib import Path
           import subprocess
 
+          roots = [Path("assets/shared"), Path("assets/songs")]
           ogg_files = sorted(
-              p for p in Path("assets").rglob("*")
+              p for root in roots if root.exists()
+              for p in root.rglob("*")
               if p.is_file() and p.suffix.lower() == ".ogg"
           )
-          print(f"Archivos OGG encontrados: {len(ogg_files)}")
-          converted = 0
-          for source in ogg_files:
+          print(f"OGG de carpetas que sí se empaquetan: {len(ogg_files)}")
+          if not ogg_files:
+              raise SystemExit("No se encontró audio OGG del mod.")
+
+          def convert(source: Path) -> str:
               target = source.with_suffix(".mp3")
-              print(f"Convirtiendo: {source}")
               subprocess.run([
                   "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                   "-i", str(source.resolve()), "-vn",
-                  "-codec:a", "libmp3lame", "-q:a", "3",
+                  "-codec:a", "libmp3lame", "-threads", "1", "-q:a", "3",
                   str(target.resolve())
               ], check=True)
               if not target.is_file() or target.stat().st_size == 0:
-                  raise SystemExit(f"No se creó el MP3: {target}")
-              converted += 1
-          print(f"OGG convertidos a MP3: {converted}")
-          if converted == 0:
-              raise SystemExit("No se encontró audio OGG para convertir.")
+                  raise RuntimeError(f"No se creó el MP3: {target}")
+              return str(target)
+
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              for output in pool.map(convert, ogg_files):
+                  print(f"MP3 listo: {output}")
+          print(f"Conversión validada: {len(ogg_files)} archivos.")
           PY
 
       - name: Instalar Haxe

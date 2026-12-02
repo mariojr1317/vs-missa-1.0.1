@@ -54,6 +54,37 @@ jobs:
               raise SystemExit("Se modificó inesperadamente la protección de HSCRIPT_ALLOWED.")
           PY
 
+      - name: Adaptar selector de archivos al navegador
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/states/editors/content/FileDialogHandler.hx")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace(
+              "import sys.io.File;",
+              "#if sys\\nimport sys.io.File;\\n#end",
+              1
+          )
+          old = "this.data = File.getContent(this.path);"
+          new = """#if sys
+          \\t\\tthis.data = File.getContent(this.path);
+          #else
+          \\t\\tthis.data = _fileRef.data.toString();
+          #end"""
+          if old not in s:
+              raise SystemExit("No se encontró la lectura de archivo esperada.")
+          s = s.replace(old, new, 1)
+          old = "__path = file.name;\\n\\t\\t\\tdispatchEvent(new Event(Event.SELECT));"
+          new = "__path = file.name;\\n\\t\\t\\tload(); // HTML5: read the selected file before dispatching COMPLETE."
+          if old not in s:
+              raise SystemExit("No se encontró el callback de selección HTML5 esperado.")
+          s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          print("FileDialogHandler: sys.io.File protegido y carga HTML5 mediante FileReader.")
+          PY
+
       - name: Descargar y extraer VS Missasinfonia V3
         shell: bash
         run: |

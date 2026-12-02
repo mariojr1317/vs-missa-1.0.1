@@ -1,0 +1,56 @@
+name: Analizar estructura de VS Missasinfonia V3
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-mod:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el ZIP original del mod
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/mariojr1317/vs-missa-1.0.1/releases/download/Psych-Engine-1.0.1/fnf_vs_missasinfonia_v3_fe527.zip" -o /tmp/mod.zip
+          echo "ZIP descargado:"
+          ls -lh /tmp/mod.zip
+          mkdir -p /tmp/mod
+          unzip -q /tmp/mod.zip -d /tmp/mod
+
+      - name: Generar inventario para ingeniería inversa
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/mod
+          {
+            echo "# INVENTARIO VS MISSASINFONIA V3"
+            echo
+            echo "## Cantidad de archivos"
+            find . -type f | wc -l
+            echo
+            echo "## Tamaño total descomprimido"
+            du -sh .
+            echo
+            echo "## Extensiones"
+            find . -type f | awk -F. 'NF>1 {print tolower($NF)}' | sort | uniq -c | sort -nr
+            echo
+            echo "## Archivos principales (ruta y tamaño)"
+            find . -type f -printf '%p | %s bytes\n' | sort | head -1500
+            echo
+            echo "## Archivos de configuración, charts y scripts"
+            find . -type f \( -iname '*.json' -o -iname '*.lua' -o -iname '*.hx' -o -iname '*.xml' -o -iname '*.txt' \) -print | sort | head -500
+            echo
+            echo "## Posibles puntos de entrada y metadatos"
+            find . -type f \( -iname 'modsList.txt' -o -iname 'pack.json' -o -iname 'metadata.json' -o -iname 'mod.json' -o -iname 'README*' \) -print
+          } > /tmp/inventory.txt
+          cat /tmp/inventory.txt
+
+      - name: Guardar inventario como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: vs-missasinfonia-v3-inventory
+          path: /tmp/inventory.txt
+          retention-days: 7

@@ -131,17 +131,32 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          converted=0
-          while IFS= read -r -d '' file; do
-            out="${file%.*}.mp3"
-            ffmpeg -hide_banner -loglevel error -y -i "$file" -vn -codec:a libmp3lame -q:a 3 "$out"
-            converted=$((converted + 1))
-          done < <(find assets/songs assets/shared/sounds assets/shared/music -type f -iname '*.ogg' -print0 2>/dev/null || true)
-          echo "OGG convertidos a MP3: $converted"
-          if [[ "$converted" -eq 0 ]]; then
-            echo "::error::No se encontró audio OGG del mod para convertir."
-            exit 1
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+
+          ogg_files = sorted(
+              p for p in Path("assets").rglob("*")
+              if p.is_file() and p.suffix.lower() == ".ogg"
+          )
+          print(f"Archivos OGG encontrados: {len(ogg_files)}")
+          converted = 0
+          for source in ogg_files:
+              target = source.with_suffix(".mp3")
+              print(f"Convirtiendo: {source}")
+              subprocess.run([
+                  "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                  "-i", str(source.resolve()), "-vn",
+                  "-codec:a", "libmp3lame", "-q:a", "3",
+                  str(target.resolve())
+              ], check=True)
+              if not target.is_file() or target.stat().st_size == 0:
+                  raise SystemExit(f"No se creó el MP3: {target}")
+              converted += 1
+          print(f"OGG convertidos a MP3: {converted}")
+          if converted == 0:
+              raise SystemExit("No se encontró audio OGG para convertir.")
+          PY
 
       - name: Instalar Haxe
         uses: krdlab/setup-haxe@v1

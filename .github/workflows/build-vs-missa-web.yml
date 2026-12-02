@@ -62,27 +62,31 @@ jobs:
           from pathlib import Path
           p = Path("source/states/editors/content/FileDialogHandler.hx")
           s = p.read_text(encoding="utf-8")
+          nl, tab = chr(10), chr(9)
+
           s = s.replace(
               "import sys.io.File;",
-              "#if sys\\nimport sys.io.File;\\n#end",
+              "#if sys" + nl + "import sys.io.File;" + nl + "#end",
               1
           )
           old = "this.data = File.getContent(this.path);"
-          new = """#if sys
-          \\t\\tthis.data = File.getContent(this.path);
-          #else
-          \\t\\tthis.data = _fileRef.data.toString();
-          #end"""
+          new = (
+              "#if sys" + nl + tab * 2 + "this.data = File.getContent(this.path);" +
+              nl + "#else" + nl + tab * 2 + "this.data = _fileRef.data.toString();" +
+              nl + "#end"
+          )
           if old not in s:
               raise SystemExit("No se encontró la lectura de archivo esperada.")
           s = s.replace(old, new, 1)
-          old = "__path = file.name;\\n\\t\\t\\tdispatchEvent(new Event(Event.SELECT));"
-          new = "__path = file.name;\\n\\t\\t\\tload(); // HTML5: read the selected file before dispatching COMPLETE."
+
+          old = "__path = file.name;" + nl + tab * 3 + "dispatchEvent(new Event(Event.SELECT));"
+          new = "__path = file.name;" + nl + tab * 3 + "load(); // HTML5: load bytes before COMPLETE."
           if old not in s:
               raise SystemExit("No se encontró el callback de selección HTML5 esperado.")
           s = s.replace(old, new, 1)
+
           p.write_text(s, encoding="utf-8")
-          print("FileDialogHandler: sys.io.File protegido y carga HTML5 mediante FileReader.")
+          print("FileDialogHandler preparado para archivos HTML5.")
           PY
 
       - name: Descargar y extraer VS Missasinfonia V3

@@ -1,0 +1,215 @@
+name: Build VS Missasinfonia V3 WebPort (primera version)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/build-vs-missa-web.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Descargar fuente Psych Engine 1.0.1
+        uses: actions/checkout@v4
+        with:
+          ref: 88562d66df67fd3034b7e2d6ce14b53fb24d2585
+          fetch-depth: 1
+
+      - name: Descargar y extraer VS Missasinfonia V3
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/mariojr1317/vs-missa-1.0.1/releases/download/Psych-Engine-1.0.1/fnf_vs_missasinfonia_v3_fe527.zip" -o /tmp/vs-missasinfonia-v3.zip
+          mkdir -p /tmp/vs-missasinfonia
+          unzip -q /tmp/vs-missasinfonia-v3.zip -d /tmp/vs-missasinfonia
+          MOD_ROOT="$(find /tmp/vs-missasinfonia -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -n "$MOD_ROOT"
+          echo "MOD_ROOT=$MOD_ROOT" >> "$GITHUB_ENV"
+          echo "Recursos originales: $(find "$MOD_ROOT" -type f | wc -l)"
+          du -sh "$MOD_ROOT"
+
+      - name: Adaptar precarga para navegador (sin hilos nativos)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/states/LoadingState.hx")
+          s = p.read_text(encoding="utf-8")
+
+          s = s.replace(
+              "import sys.thread.Thread;\nimport sys.thread.Mutex;",
+              "#if !html5\nimport sys.thread.Thread;\nimport sys.thread.Mutex;\n#end"
+          )
+          s = s.replace(
+              "class LoadingState extends MusicBeatState\n{",
+              """class LoadingState extends MusicBeatState
+          {
+          #if html5
+          \tstatic function runLoadingTask(task:Void->Void):Void task();
+          #else
+          \tstatic function runLoadingTask(task:Void->Void):Void Thread.create(task);
+          #end
+          """,
+              1
+          )
+          s = s.replace("static var mutex:Mutex;", "#if !html5\n\tstatic var mutex:Mutex;\n#end")
+          s = s.replace("Thread.create(() -> {", "runLoadingTask(() -> {")
+          s = s.replace("mutex = null;", "#if !html5\n\t\tmutex = null;\n\t\t#end")
+          s = s.replace("mutex = new Mutex();", "#if !html5\n\t\tmutex = new Mutex();\n\t\t#end")
+          s = s.replace("Sys.sleep(0.001);", "#if !html5\n\t\t\tSys.sleep(0.001);\n\t\t\t#end")
+          s = s.replace("mutex.acquire();", "#if !html5\n\t\t\tmutex.acquire();\n\t\t\t#end")
+          s = s.replace("mutex.release();", "#if !html5\n\t\t\tmutex.release();\n\t\t\t#end")
+
+          if "Thread.create(() -> {" in s:
+              raise SystemExit("Quedó una llamada Thread.create que falta adaptar")
+          if "sys.thread.Thread" in s and "#if !html5" not in s:
+              raise SystemExit("No se protegió la importación de Thread")
+          if "mutex.acquire();" in s and "#if !html5" not in s:
+              raise SystemExit("No se protegieron los locks")
+          p.write_text(s, encoding="utf-8")
+          print("LoadingState preparado para ejecución secuencial en HTML5.")
+          PY
+
+      - name: Integrar recursos del mod en los directorios de assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_ROOT="$MOD_ROOT"
+          mkdir -p assets/shared assets/songs assets/fonts
+
+          for dir in characters data images stages weeks custom_events custom_notetypes scripts shaders sounds music; do
+            if [[ -d "$MOD_ROOT/$dir" ]]; then
+              mkdir -p "assets/shared/$dir"
+              cp -a "$MOD_ROOT/$dir"/. "assets/shared/$dir"/
+            fi
+          done
+
+          if [[ -d "$MOD_ROOT/songs" ]]; then
+            cp -a "$MOD_ROOT/songs"/. assets/songs/
+          fi
+          if [[ -d "$MOD_ROOT/fonts" ]]; then
+            cp -a "$MOD_ROOT/fonts"/. assets/fonts/
+          fi
+
+          # El menú Story Mode lee la lista de semanas desde shared/weeks.
+          mkdir -p assets/shared/weeks
+          WEEK_LIST="assets/shared/weeks/weekList.txt"
+          touch "$WEEK_LIST"
+          while IFS= read -r week; do
+            [[ -n "$week" ]] || continue
+            grep -Fxq "$week" "$WEEK_LIST" || echo "$week" >> "$WEEK_LIST"
+          done < <(find "$MOD_ROOT/weeks" -maxdepth 1 -type f -iname '*.json' -printf '%f\n' | sed 's/\.json$//' | sort -V)
+
+          # Guardar créditos/versión del paquete dentro del árbol integrado.
+          cp "$MOD_ROOT/pack.json" assets/shared/pack-vs-missasinfonia.json 2>/dev/null || true
+          cp "$MOD_ROOT/readme.txt" assets/shared/VS-Missasinfonia-credits.txt 2>/dev/null || true
+
+          echo "Semanas integradas:"
+          grep -E '^(MSweek|weekE|auto_gen)' "$WEEK_LIST" || true
+          echo "Archivos integrados: $(find assets/shared assets/songs -type f | wc -l)"
+
+      - name: Convertir audio OGG a MP3 para HTML5
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          converted=0
+          while IFS= read -r -d '' file; do
+            out="${file%.*}.mp3"
+            ffmpeg -hide_banner -loglevel error -y -i "$file" -vn -codec:a libmp3lame -q:a 3 "$out"
+            converted=$((converted + 1))
+          done < <(find assets/songs assets/shared/sounds assets/shared/music -type f -iname '*.ogg' -print0 2>/dev/null || true)
+          echo "OGG convertidos a MP3: $converted"
+          if [[ "$converted" -eq 0 ]]; then
+            echo "::error::No se encontró audio OGG del mod para convertir."
+            exit 1
+          fi
+
+      - name: Instalar Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: "4.3.6"
+
+      - name: Instalar biblioteca heredada para Lime
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          curl -fL --retry 3 -o /tmp/libffi6.deb https://archive.ubuntu.com/ubuntu/pool/main/libf/libffi/libffi6_3.2.1-8_amd64.deb
+          sudo dpkg -i /tmp/libffi6.deb
+          ldconfig -p | grep libffi.so.6
+
+      - name: Instalar dependencias Haxe
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/haxelib"
+          haxelib setup "$HOME/haxelib"
+          haxelib install lime 8.1.2 --quiet
+          haxelib install openfl 9.3.3 --quiet
+          haxelib install flixel 5.6.1 --quiet
+          haxelib install flixel-addons 3.2.2 --quiet
+          haxelib install flixel-tools 1.5.1 --quiet
+          haxelib install hscript-iris 1.1.3 --quiet
+          haxelib install tjson 1.4.0 --quiet
+          haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c072720e0d1236b94afe68e3e
+          haxelib run lime setup -y
+
+      - name: Compilar juego para navegador
+        shell: bash
+        run: |
+          set -euo pipefail
+          haxelib run lime build html5 -release -v
+          test -s export/release/html5/bin/index.html
+          test -s export/release/html5/bin/PsychEngine.js
+          echo "Build HTML5 listo:"
+          du -sh export/release/html5/bin
+          find export/release/html5/bin -type f | wc -l
+
+      - name: Subir primera versión compilada
+        uses: actions/upload-artifact@v4
+        with:
+          name: vs-missasinfonia-v3-web-first
+          path: export/release/html5/bin/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar página
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          cp -a export/release/html5/bin/. _site/
+          test -s _site/index.html
+          test -s _site/PsychEngine.js
+
+      - name: Subir artefacto de Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar primera versión
+        id: deployment
+        uses: actions/deploy-pages@v5
+

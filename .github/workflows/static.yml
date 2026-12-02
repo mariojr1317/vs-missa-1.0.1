@@ -1,9 +1,8 @@
-# Deploy the WebPort ZIP from the release instead of the Windows source tree.
-name: Deploy Psych Engine WebPort to Pages
+# El despliegue público se realiza desde build-vs-missa-web.yml,
+# que compila la base HTML5 e incorpora los recursos del mod.
+name: Deploy Psych Engine WebPort base (manual)
 
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -22,39 +21,20 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar ZIP del WebPort
+      - name: Descargar WebPort base
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 \
-            "https://github.com/mariojr1317/vs-missa-1.0.1/releases/download/Psych-Engine-1.0.1/PsychEngine.v1.0.1.zip" \
-            -o /tmp/psychengine-webport.zip
+          curl -fL --retry 3 "https://github.com/mariojr1317/vs-missa-1.0.1/releases/download/Psych-Engine-1.0.1/PsychEngine.v1.0.1.zip" -o /tmp/webport.zip
           mkdir -p /tmp/webport
-          unzip -q /tmp/psychengine-webport.zip -d /tmp/webport
-
+          unzip -q /tmp/webport.zip -d /tmp/webport
           INDEX_PATH="$(find /tmp/webport -type f -name index.html -print -quit)"
-          if [[ -z "$INDEX_PATH" ]]; then
-            echo "::error::El ZIP no contiene index.html; no se publicará una página vacía."
-            exit 1
-          fi
-
-          WEB_ROOT="$(dirname "$INDEX_PATH")"
-          mkdir -p "$GITHUB_WORKSPACE/_site"
-          cp -a "$WEB_ROOT"/. "$GITHUB_WORKSPACE/_site"/
-
-          echo "Entrada web encontrada: $INDEX_PATH"
-          echo "Archivos preparados: $(find "$GITHUB_WORKSPACE/_site" -type f | wc -l)"
-          du -sh "$GITHUB_WORKSPACE/_site"
-          test -f "$GITHUB_WORKSPACE/_site/index.html"
-
-      - name: Configurar GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Subir el WebPort como artefacto de Pages
-        uses: actions/upload-pages-artifact@v3
+          test -n "$INDEX_PATH"
+          mkdir -p _site
+          cp -a "$(dirname "$INDEX_PATH")"/. _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
-          path: "_site"
-
-      - name: Publicar WebPort
-        id: deployment
+          path: _site
+      - id: deployment
         uses: actions/deploy-pages@v5

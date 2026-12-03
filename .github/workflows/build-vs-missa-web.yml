@@ -321,46 +321,58 @@ jobs:
             fi
           done
 
-          # El paquete puede guardar los fondos de weeks en una carpeta BG'S
-          # separada de images/. Integrarla sin sustituir ni borrar los PNG existentes.
-          while IFS= read -r -d '' bg_dir; do
-            bg_name="${bg_dir##*/}"
-            bg_key="$(printf '%s' "$bg_name" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]')"
-            case "$bg_key" in
-              bg|bgs|background|backgrounds)
-                target="assets/shared/images/$bg_name"
-                mkdir -p "$target"
-                cp -an "$bg_dir"/. "$target"/
-                echo "Carpeta de fondos integrada: $bg_name ($(find "$target" -type f | wc -l) archivos)"
-                ;;
-            esac
-          done < <(find "$MOD_ROOT" -mindepth 1 -maxdepth 1 -type d -print0)
-
-          # Diagnóstico real: localizar BG'S en cualquier nivel y mostrar
-          # las referencias de fondos que declaran los JSON de weeks.
+          # Diagnosticar los directorios de fondos reales del ZIP sin asumir
+          # que se llamen BG/BGS. El diagnóstico usa MOD_ROOT del paso de extracción.
           python3 - <<'PY'
-          import json, re
+          import os, json
           from pathlib import Path
-          root = Path("/tmp/vs-missasinfonia/FNF VS Missasinfonia v3")
-          print("=== DIAGNÓSTICO DE BG'S ===")
-          dirs = [p for p in root.rglob("*") if p.is_dir() and re.sub(r"[^a-z0-9]", "", p.name.lower()) in {"bg", "bgs", "background", "backgrounds"}]
-          print("Carpetas BG encontradas:", len(dirs))
-          for d in dirs:
-              files = list(d.rglob("*"))
-              pngs = [p for p in files if p.is_file() and p.suffix.lower() == ".png"]
-              print("BG_DIR:", d.relative_to(root), "PNG:", len(pngs))
-              for p in pngs[:30]:
-                  print("  PNG:", p.relative_to(root))
-          for p in root.rglob("*.json"):
-              if "week" not in p.name.lower():
+
+          root = Path(os.environ["MOD_ROOT"])
+          expected_dirs = {
+              "fondokirby", "missala", "missalaneon", "musicaroom", "nightmare"
+          }
+          expected_pngs = {
+              "barrio.png", "fondo_billy.png", "fondomago.png",
+              "fondo1.png", "fondo2.png", "jpg.png",
+              "nightmareroom.png"
+          }
+          print("=== DIAGNÓSTICO DE FONDOS V3 ===")
+          print("MOD_ROOT:", root)
+          found_dirs = []
+          for p in root.rglob("*"):
+              if p.is_dir() and p.name.lower() in expected_dirs:
+                  found_dirs.append(p)
+                  pngs = sorted(x for x in p.rglob("*") if x.is_file() and x.suffix.lower() == ".png")
+                  print("BG_DIR:", p.relative_to(root), "PNG:", len(pngs))
+                  for item in pngs:
+                      print("  BG_PNG:", item.relative_to(root))
+          print("DIRECTORIOS ESPERADOS ENCONTRADOS:", len(found_dirs), "/", len(expected_dirs) * 2)
+          for p in root.rglob("*"):
+              if p.is_file() and p.name.lower() in expected_pngs:
+                  print("LOOSE_BG_PNG:", p.relative_to(root))
+
+          # Referencias declaradas por weeks y por código/datos del mod.
+          search_terms = expected_dirs | {x[:-4] for x in expected_pngs}
+          suffixes = {".json", ".lua", ".hx", ".xml", ".txt"}
+          for p in root.rglob("*"):
+              if not p.is_file() or p.suffix.lower() not in suffixes:
                   continue
               try:
-                  data = json.loads(p.read_text(encoding="utf-8-sig"))
+                  lines = p.read_text(encoding="utf-8-sig", errors="ignore").splitlines()
               except Exception:
                   continue
-              if isinstance(data, dict) and data.get("weekBackground"):
-                  print("WEEK_BG:", p.relative_to(root), "=>", repr(data["weekBackground"]))
-          print("=== FIN DIAGNÓSTICO BG'S ===")
+              for number, line in enumerate(lines, 1):
+                  low = line.lower()
+                  if any(term in low for term in search_terms):
+                      print("BG_REF:", f"{p.relative_to(root)}:{number}", line.strip()[:300])
+              if p.suffix.lower() == ".json" and "week" in p.name.lower():
+                  try:
+                      data = json.loads(p.read_text(encoding="utf-8-sig"))
+                  except Exception:
+                      continue
+                  if isinstance(data, dict):
+                      print("WEEK_BG:", p.relative_to(root), "=>", repr(data.get("weekBackground")))
+          print("=== FIN DIAGNÓSTICO DE FONDOS V3 ===")
           PY
 
           # Los MP4 originales están en videos/, no en assets/shared.

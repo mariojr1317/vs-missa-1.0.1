@@ -199,7 +199,18 @@ jobs:
                   continue
               s = p.read_text(encoding="utf-8")
               s = s.replace(":Option", ":options.Option")
+              s = s.replace("new Option(", "new options.Option(")
               p.write_text(s, encoding="utf-8")
+
+          # FileDialogHandler uses Path helpers in its browser file picker.
+          p = Path("source/states/editors/content/FileDialogHandler.hx")
+          s = p.read_text(encoding="utf-8")
+          if "import haxe.io.Path;" not in s:
+              parts = s.splitlines()
+              insert_at = 1 if parts and parts[0].strip().startswith("package") else 0
+              parts.insert(insert_at + 1, "import haxe.io.Path;")
+              s = chr(10).join(parts) + chr(10)
+          p.write_text(s, encoding="utf-8")
 
           # Platform-specific memory and working-directory APIs.
           p = Path("source/debug/FPSCounter.hx")

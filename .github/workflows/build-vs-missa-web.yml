@@ -3,7 +3,7 @@ name: Build VS Missasinfonia V3 WebPort (primera version)
 on:
   workflow_dispatch:
   push:
-    branches: ["main", "repair/html5-media-assets"]
+    branches: ["main", "repair/html5-media-assets", "repair/week-background-pngs"]
     paths:
       - ".github/workflows/build-vs-missa-web.yml"
 

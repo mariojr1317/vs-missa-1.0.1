@@ -336,6 +336,33 @@ jobs:
             esac
           done < <(find "$MOD_ROOT" -mindepth 1 -maxdepth 1 -type d -print0)
 
+          # Diagnóstico real: localizar BG'S en cualquier nivel y mostrar
+          # las referencias de fondos que declaran los JSON de weeks.
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          root = Path("/tmp/vs-missasinfonia/FNF VS Missasinfonia v3")
+          print("=== DIAGNÓSTICO DE BG'S ===")
+          dirs = [p for p in root.rglob("*") if p.is_dir() and re.sub(r"[^a-z0-9]", "", p.name.lower()) in {"bg", "bgs", "background", "backgrounds"}]
+          print("Carpetas BG encontradas:", len(dirs))
+          for d in dirs:
+              files = list(d.rglob("*"))
+              pngs = [p for p in files if p.is_file() and p.suffix.lower() == ".png"]
+              print("BG_DIR:", d.relative_to(root), "PNG:", len(pngs))
+              for p in pngs[:30]:
+                  print("  PNG:", p.relative_to(root))
+          for p in root.rglob("*.json"):
+              if "week" not in p.name.lower():
+                  continue
+              try:
+                  data = json.loads(p.read_text(encoding="utf-8-sig"))
+              except Exception:
+                  continue
+              if isinstance(data, dict) and data.get("weekBackground"):
+                  print("WEEK_BG:", p.relative_to(root), "=>", repr(data["weekBackground"]))
+          print("=== FIN DIAGNÓSTICO BG'S ===")
+          PY
+
           # Los MP4 originales están en videos/, no en assets/shared.
           if [[ -d "$MOD_ROOT/videos" ]]; then
             mkdir -p assets/videos

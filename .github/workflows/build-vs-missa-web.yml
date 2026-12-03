@@ -683,12 +683,16 @@ jobs:
               marker = "public static var seenCutscene:Bool = false;"
               if marker not in source:
                   raise SystemExit("No se encontró seenCutscene en PlayState.")
+              nl = chr(10)
+              tab = chr(9)
               source = source.replace(
                   marker,
-                  marker + "\\n\\tprivate var html5IntroVideoHandled:Bool = false;\\n\\tprivate var html5IntroDialogueHandled:Bool = false;",
+                  marker + nl + tab + "private var html5IntroVideoHandled:Bool = false;" + nl + tab + "private var html5IntroDialogueHandled:Bool = false;",
                   1
               )
-          countdown_marker = "\\t\\tseenCutscene = true;\\n\\t\\tinCutscene = false;"
+          tab = chr(9)
+          nl = chr(10)
+          countdown_marker = tab * 2 + "seenCutscene = true;" + nl + tab * 2 + "inCutscene = false;"
           if "var html5IntroVideo:String" not in source:
               if countdown_marker not in source:
                   raise SystemExit("No se encontró el punto de entrada de startCountdown.")

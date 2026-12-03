@@ -1,0 +1,1044 @@
+{
+  "format": "PsychEngine StageData objects",
+  "version": 1,
+  "source_note": "Reverse-engineered from the original VS Missasinfonia V3 stage Lua scripts. Each array is ordered back-to-front and uses the StageData.addObjectsToState JSON schema supported by Psych Engine HTML5.",
+  "stages": {
+    "Kirby": [
+      {
+        "type": "sprite",
+        "name": "fondo",
+        "image": "FondoKirby/Cielo",
+        "x": 0,
+        "y": -250,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "MontanasFondo",
+        "image": "FondoKirby/MontanasFondo",
+        "x": 0,
+        "y": 250,
+        "scale": [
+          0.8,
+          0.8
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "Montanas",
+        "image": "FondoKirby/Montanas",
+        "x": 500,
+        "y": -300,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "Sus",
+        "image": "FondoKirby/Sus",
+        "x": -100,
+        "y": -350,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "Piso",
+        "image": "FondoKirby/Piso",
+        "x": 0,
+        "y": 350,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "MissalaGG": [
+      {
+        "type": "sprite",
+        "name": "fondo",
+        "image": "Missala/FONDO",
+        "x": -600,
+        "y": -250,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "alf",
+        "image": "Missala/Alfombra",
+        "x": -600,
+        "y": 450,
+        "scale": [
+          0.8,
+          0.8
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tableta",
+        "image": "Missala/Tableta",
+        "x": -600,
+        "y": 40,
+        "scale": [
+          0.75,
+          0.75
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tele",
+        "image": "Missala/Television",
+        "x": 0,
+        "y": -200,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "fondo2",
+        "image": "MissalaNEON/FONDO",
+        "x": -600,
+        "y": -250,
+        "scale": [
+          0.9,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 1,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "alf2",
+        "image": "MissalaNEON/Alfombra",
+        "x": -600,
+        "y": 450,
+        "scale": [
+          0.8,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 1,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tableta2",
+        "image": "MissalaNEON/Tableta",
+        "x": -600,
+        "y": 40,
+        "scale": [
+          0.75,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 1,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tele2",
+        "image": "MissalaNEON/Television",
+        "x": 0,
+        "y": -200,
+        "scale": [
+          0.9,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 1,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "MissalaNEON": [
+      {
+        "type": "sprite",
+        "name": "fondo2",
+        "image": "MissalaNEON/FONDO",
+        "x": -600,
+        "y": -250,
+        "scale": [
+          0.9,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 0,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "alf2",
+        "image": "MissalaNEON/Alfombra",
+        "x": -600,
+        "y": 450,
+        "scale": [
+          0.8,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 0,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tableta2",
+        "image": "MissalaNEON/Tableta",
+        "x": -600,
+        "y": 30,
+        "scale": [
+          0.75,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 0,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tele2",
+        "image": "MissalaNEON/Television",
+        "x": 50,
+        "y": -200,
+        "scale": [
+          0.9,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 0,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "MusicaRoom": [
+      {
+        "type": "sprite",
+        "name": "fondo",
+        "image": "MusicaRoom/FONDO",
+        "x": -600,
+        "y": -70,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "set",
+        "image": "MusicaRoom/Setup",
+        "x": -450,
+        "y": 180,
+        "scale": [
+          0.8,
+          0.8
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "bateria",
+        "image": "MusicaRoom/Bateria",
+        "x": 630,
+        "y": 230,
+        "scale": [
+          0.75,
+          0.75
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "Nightmare": [
+      {
+        "type": "sprite",
+        "name": "fondo",
+        "image": "Nightmare/FONDO",
+        "x": -600,
+        "y": -250,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "alf",
+        "image": "Nightmare/Alfombra",
+        "x": -600,
+        "y": 450,
+        "scale": [
+          0.8,
+          0.8
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tableta",
+        "image": "Nightmare/Tableta",
+        "x": -600,
+        "y": 40,
+        "scale": [
+          0.75,
+          0.75
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "tele",
+        "image": "Nightmare/Television",
+        "x": 0,
+        "y": -200,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "Cocina": [
+      {
+        "type": "sprite",
+        "name": "Cocina fondo",
+        "image": "Cocina fondo",
+        "x": -650,
+        "y": -230,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "Cocina Ventana",
+        "image": "cocina Ventana",
+        "x": -600,
+        "y": -300,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "Cocina barra",
+        "image": "Cocina barra",
+        "x": -660,
+        "y": 120,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "aqui_estoy": [
+      {
+        "type": "square",
+        "name": "no",
+        "x": -600,
+        "y": -300,
+        "scale": [
+          2000,
+          2000
+        ],
+        "scroll": [
+          0,
+          0
+        ],
+        "alpha": 0,
+        "angle": 0,
+        "color": "000000",
+        "filters": 3,
+        "antialiasing": false,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "square",
+        "name": "flash",
+        "x": -600,
+        "y": -300,
+        "scale": [
+          2000,
+          2000
+        ],
+        "scroll": [
+          0,
+          0
+        ],
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": false,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "fondo1",
+        "image": "fondo1",
+        "x": -200,
+        "y": -100,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          0.9,
+          0.9
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "fondo2",
+        "image": "fondo2",
+        "x": -200,
+        "y": -100,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          0.9,
+          0.9
+        ],
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "habitacionDado",
+        "image": "habitacionDado",
+        "x": -500,
+        "y": -100,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          0.9,
+          0.9
+        ],
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "habitacionNeonDado",
+        "image": "habitacionNeonDado",
+        "x": -500,
+        "y": -100,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          0.9,
+          0.9
+        ],
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "square",
+        "name": "bartop",
+        "x": -200,
+        "y": -30,
+        "scale": [
+          2000,
+          100
+        ],
+        "scroll": [
+          0,
+          0
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "000000",
+        "filters": 3,
+        "antialiasing": false,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "square",
+        "name": "barbot",
+        "x": -200,
+        "y": 590,
+        "scale": [
+          2000,
+          300
+        ],
+        "scroll": [
+          0,
+          0
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "000000",
+        "filters": 3,
+        "antialiasing": false,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "IGNTRoom": [
+      {
+        "type": "sprite",
+        "name": "habitacion",
+        "image": "habitacion",
+        "x": -600,
+        "y": -300,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "IGNTroom": [
+      {
+        "type": "sprite",
+        "name": "habitacion",
+        "image": "habitacion",
+        "x": -600,
+        "y": -300,
+        "scale": [
+          1,
+          1
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "Barrio": [
+      {
+        "type": "sprite",
+        "name": "fondo",
+        "image": "Barrio",
+        "x": -550,
+        "y": -150,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "barrio": [
+      {
+        "type": "sprite",
+        "name": "fondo",
+        "image": "Barrio",
+        "x": -550,
+        "y": -150,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "FondoMago": [
+      {
+        "type": "sprite",
+        "name": "FondoMago",
+        "image": "FondoMago",
+        "x": -550,
+        "y": -290,
+        "scale": [
+          1.1,
+          1.1
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "square",
+        "name": "no",
+        "x": -600,
+        "y": -300,
+        "scale": [
+          2000,
+          2000
+        ],
+        "scroll": [
+          0,
+          0
+        ],
+        "alpha": 0,
+        "angle": 0,
+        "color": "000000",
+        "filters": 3,
+        "antialiasing": false,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "JPG": [
+      {
+        "type": "sprite",
+        "name": "JPG",
+        "image": "JPG",
+        "x": -500,
+        "y": -250,
+        "scale": [
+          1.5,
+          1.5
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "Mar": [
+      {
+        "type": "sprite",
+        "name": "fondo",
+        "image": "Cielo",
+        "x": -700,
+        "y": -250,
+        "scale": [
+          0.7,
+          0.7
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "Piedra",
+        "image": "Piedra",
+        "x": -700,
+        "y": 500,
+        "scale": [
+          0.9,
+          0.9
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      },
+      {
+        "type": "sprite",
+        "name": "mapa",
+        "image": "mapa",
+        "x": 500,
+        "y": 200,
+        "scale": [
+          0.9,
+          [
+            1,
+            1
+          ]
+        ],
+        "scroll": 1,
+        "alpha": 0,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": true,
+        "flipX": false,
+        "flipY": false
+      }
+    ],
+    "Inicio 1": [
+      {
+        "type": "sprite",
+        "name": "stagefront",
+        "image": "stage/Inicio",
+        "x": 40,
+        "y": -60,
+        "scale": [
+          10,
+          10
+        ],
+        "scroll": [
+          1,
+          1
+        ],
+        "alpha": 1,
+        "angle": 0,
+        "color": "FFFFFF",
+        "filters": 3,
+        "antialiasing": false,
+        "flipX": false,
+        "flipY": false
+      }
+    ]
+  }
+}

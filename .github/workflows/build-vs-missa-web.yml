@@ -3,7 +3,7 @@ name: Build VS Missasinfonia V3 WebPort (primera version)
 on:
   workflow_dispatch:
   push:
-    branches: ["main"]
+    branches: ["main", "repair/html5-media-assets"]
     paths:
       - ".github/workflows/build-vs-missa-web.yml"
 
@@ -321,6 +321,15 @@ jobs:
             fi
           done
 
+          # Los MP4 originales están en videos/, no en assets/shared.
+          if [[ -d "$MOD_ROOT/videos" ]]; then
+            mkdir -p assets/videos
+            cp -a "$MOD_ROOT/videos"/. assets/videos/
+            echo "Vídeos originales integrados: $(find assets/videos -type f | wc -l)"
+          else
+            echo "::warning::El ZIP original no contiene la carpeta videos/."
+          fi
+
           if [[ -d "$MOD_ROOT/songs" ]]; then
             cp -a "$MOD_ROOT/songs"/. assets/songs/
           fi
@@ -502,6 +511,557 @@ jobs:
           if missing:
               raise SystemExit("Faltan recursos de canciones:\\n" + "\\n".join(missing))
           print(f"Validación HTML5 correcta: {checked} canciones con chart e instrumental.")
+          PY
+
+      - name: Recuperar fondos, rutas, audio y vídeo para HTML5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import re
+          import shutil
+
+          def copy_alias(source: Path, target: Path) -> None:
+              if source == target or target.exists():
+                  return
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, target)
+
+          # GitHub Pages es sensible a mayúsculas/minúsculas. El motor y los
+          # scripts Lua del mod usan varias convenciones para la misma imagen.
+          images_root = Path("assets/shared/images")
+          stages_root = Path("assets/shared/stages")
+          data_root = Path("assets/shared/data")
+          songs_root = Path("assets/songs")
+          videos_root = Path("assets/videos")
+
+          for root in (images_root, stages_root):
+              if root.exists():
+                  for source in sorted(root.rglob("*")):
+                      if source.is_file():
+                          relative = source.relative_to(root)
+                          target = root.joinpath(*(part.lower() for part in relative.parts))
+                          copy_alias(source, target)
+
+          # Reconciliar las etapas que los charts solicitan con el nombre real
+          # del JSON/Lua del paquete (p. ej. barrio -> Barrio.json).
+          stage_aliases = []
+          if stages_root.exists() and data_root.exists():
+              stage_files = [p for p in stages_root.iterdir() if p.is_file()]
+              for chart in data_root.glob("*/*.json"):
+                  if chart.name.lower() in ("events.json", "dialogue.json"):
+                      continue
+                  try:
+                      raw = json.loads(chart.read_text(encoding="utf-8"))
+                      song_data = raw.get("song", raw)
+                      stage_name = song_data.get("stage") if isinstance(song_data, dict) else None
+                  except Exception:
+                      continue
+                  if not stage_name:
+                      continue
+                  for ext in (".json", ".lua"):
+                      source = next((p for p in stage_files
+                                     if p.suffix.lower() == ext
+                                     and p.stem.lower() == str(stage_name).lower()), None)
+                      target = stages_root / (str(stage_name) + ext)
+                      if source and not target.exists():
+                          copy_alias(source, target)
+                          stage_aliases.append(f"{source.name} -> {target.name}")
+          print("Alias de etapas creados:", stage_aliases or "ninguno")
+
+          # Crear alias de vídeo en minúsculas, conservando los originales.
+          if videos_root.exists():
+              for source in sorted(videos_root.rglob("*")):
+                  if source.is_file():
+                      relative = source.relative_to(videos_root)
+                      target = videos_root.joinpath(*(part.lower() for part in relative.parts))
+                      copy_alias(source, target)
+              videos = sorted(p.name for p in videos_root.glob("*.mp4"))
+          else:
+              videos = []
+          print(f"Vídeos disponibles para navegador: {len(videos)}")
+
+          # Réplica de Paths.formatToSongPath: normaliza espacios sin borrar letras.
+          def song_slug(value: str) -> str:
+              value = "-".join(value.strip().lower().split())
+              value = re.sub(r"[~&;:<>#]", "-", value)
+              value = re.sub(r"""[.,'"%?!]""", "", value)
+              return value.strip()
+
+          # Comprobar cada canción registrada en todas las semanas, no solo los
+          # ficheros MSweek*.json. La compilación debe fallar si falta un chart
+          # o un instrumental que Freeplay/Story Mode realmente va a solicitar.
+          weeks_root = Path("assets/shared/weeks")
+          week_list = weeks_root / "weekList.txt"
+          if not week_list.is_file():
+              raise SystemExit("No existe assets/shared/weeks/weekList.txt")
+          checked = 0
+          missing = []
+          for week_name in [x.strip() for x in week_list.read_text(encoding="utf-8").splitlines() if x.strip()]:
+              week_file = weeks_root / f"{week_name}.json"
+              if not week_file.is_file():
+                  missing.append(f"week JSON: {week_file}")
+                  continue
+              try:
+                  week = json.loads(week_file.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  missing.append(f"week JSON inválido {week_file}: {exc}")
+                  continue
+              for row in week.get("songs", []):
+                  if not row:
+                      continue
+                  slug = song_slug(str(row[0]))
+                  chart = data_root / slug / f"{slug}.json"
+                  instrumental = songs_root / slug / "Inst.mp3"
+                  if not chart.is_file():
+                      missing.append(f"{week_name}: chart {chart}")
+                  if not instrumental.is_file():
+                      missing.append(f"{week_name}: instrumental {instrumental}")
+                  checked += 1
+          if missing:
+              raise SystemExit("Faltan recursos necesarios para canciones:\\n" + "\\n".join(missing))
+          print(f"Validación completa de semanas: {checked} entradas con chart e instrumental.")
+
+          # Comprobar codecs/estructura de los MP4 con ffprobe cuando esté disponible.
+          if videos:
+              import subprocess
+              for video in videos:
+                  path = videos_root / video
+                  result = subprocess.run(
+                      ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                       "-show_entries", "stream=codec_name,width,height",
+                       "-of", "default=noprint_wrappers=1", str(path)],
+                      capture_output=True, text=True
+                  )
+                  if result.returncode != 0 or not result.stdout.strip():
+                      raise SystemExit(f"Vídeo no decodificable: {path}: {result.stderr}")
+                  print(f"Vídeo verificado: {video} | {result.stdout.strip().replace(chr(10), ', ')}")
+          PY
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          project = Path("Project.xml")
+          xml = project.read_text(encoding="utf-8")
+          old_video_define = '<define name="VIDEOS_ALLOWED" if="windows || linux || android || mac" unless="32bits"/>'
+          if old_video_define not in xml:
+              raise SystemExit("No se encontró la definición original de VIDEOS_ALLOWED.")
+          xml = xml.replace(
+              old_video_define,
+              '<define name="VIDEOS_ALLOWED" if="windows || linux || android || mac" unless="32bits"/>'
+          )
+          section_end = '</section>\n\n\t<!-- ____________________________ Window Settings'
+          if section_end not in xml:
+              raise SystemExit("No se encontró el cierre de la sección officialBuild.")
+          xml = xml.replace(
+              section_end,
+              '</section>\n\t<define name="VIDEOS_ALLOWED" if="html5" unless="32bits" />\n\n\t<!-- ____________________________ Window Settings',
+              1
+          )
+          xml = xml.replace(
+              '<haxelib name="hxvlc" if="VIDEOS_ALLOWED" version="1.9.2"/>',
+              '<haxelib name="hxvlc" if="VIDEOS_ALLOWED" unless="html5" version="1.9.2"/>'
+          )
+          xml = xml.replace(
+              '<haxedef name="HXC_LIBVLC_LOGGING" if="VIDEOS_ALLOWED debug" />',
+              '<haxedef name="HXC_LIBVLC_LOGGING" if="VIDEOS_ALLOWED debug" unless="html5" />'
+          )
+          xml = xml.replace(
+              '<haxedef name="HXVLC_NO_SHARE_DIRECTORY" if="VIDEOS_ALLOWED" />',
+              '<haxedef name="HXVLC_NO_SHARE_DIRECTORY" if="VIDEOS_ALLOWED" unless="html5" />'
+          )
+          if '<define name="VIDEOS_ALLOWED" if="html5"' not in xml:
+              raise SystemExit("No se pudo habilitar VIDEOS_ALLOWED para HTML5.")
+          project.write_text(xml, encoding="utf-8")
+
+          if "html5IntroVideoHandled" not in source:
+              marker = "public static var seenCutscene:Bool = false;"
+              if marker not in source:
+                  raise SystemExit("No se encontró seenCutscene en PlayState.")
+              source = source.replace(
+                  marker,
+                  marker + "\\n\\tprivate var html5IntroVideoHandled:Bool = false;\\n\\tprivate var html5IntroDialogueHandled:Bool = false;",
+                  1
+              )
+          countdown_marker = "\\t\\tseenCutscene = true;\\n\\t\\tinCutscene = false;"
+          if "var html5IntroVideo:String" not in source:
+              if countdown_marker not in source:
+                  raise SystemExit("No se encontró el punto de entrada de startCountdown.")
+              html5_cutscenes = """#if html5
+          		if(isStoryMode && !seenCutscene && !html5IntroVideoHandled)
+          		{
+          			var html5IntroVideo:String = null;
+          			switch(songName)
+          			{
+          				case 'otomatone': html5IntroVideo = 'otamatone';
+          				case 'billy': html5IntroVideo = 'billy';
+          				case 'goodfun': html5IntroVideo = 'goodfun';
+          				case 'lyrics': html5IntroVideo = 'lyrics';
+          				case 'pizza': html5IntroVideo = 'pizza';
+          				case 'rock_time': html5IntroVideo = 'rocktime';
+          				case 'wizard': html5IntroVideo = 'wizard';
+          				case 'rap_mario_3': html5IntroVideo = 'rap_de_mario_3';
+          			}
+          			if(html5IntroVideo != null && OpenFlAssets.exists(Paths.video(html5IntroVideo)))
+          			{
+          				html5IntroVideoHandled = true;
+          				seenCutscene = true;
+          				startVideo(html5IntroVideo, false, true, false, true);
+          				return false;
+          			}
+          		}
+          		if(html5IntroVideoHandled && !html5IntroDialogueHandled &&
+          			(songName == 'lyrics' || songName == 'otomatone'))
+          		{
+          			html5IntroDialogueHandled = true;
+          			var dialoguePath:String = Paths.json(songName + '/dialogue');
+          			if(OpenFlAssets.exists(dialoguePath))
+          			{
+          				startDialogue(DialogueBoxPsych.parseDialogue(dialoguePath), 'breakfast');
+          				return false;
+          			}
+          		}
+          		#end
+          		"""
+              source = source.replace(countdown_marker, html5_cutscenes + countdown_marker, 1)
+          play_state.write_text(source, encoding="utf-8")
+
+          # Previsualizar una canción debe normalizarse igual que al reproducirla.
+          freeplay = Path("source/states/FreeplayState.hx")
+          freeplay_source = freeplay.read_text(encoding="utf-8")
+          freeplay_source = freeplay_source.replace(
+              "songs[curSelected].songName.toLowerCase()",
+              "Paths.formatToSongPath(songs[curSelected].songName)"
+          )
+          freeplay.write_text(freeplay_source, encoding="utf-8")
+          print("Fondos de etapas, intro de vídeo HTML5 y normalización de Freeplay preparados.")
+          PY
+
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/objects/VideoSprite.hx")
+          p.write_text(r'''package objects;
+
+          #if html5
+          import js.Browser;
+          import js.html.VideoElement;
+          import js.html.ButtonElement;
+          #else
+          import flixel.addons.display.FlxPieDial;
+          #if hxvlc
+          import hxvlc.flixel.FlxVideoSprite;
+          #end
+          #end
+
+          #if html5
+          private class Html5VideoElement
+          {
+              public var element:VideoElement;
+              public var onEnded:Void->Void;
+              public var onSkip:Void->Void;
+              var skipButton:ButtonElement;
+
+              public function new(source:String, shouldLoop:Bool)
+              {
+                  element = cast Browser.document.createElement("video");
+                  element.src = source;
+                  element.loop = shouldLoop;
+                  element.controls = true;
+                  element.preload = "auto";
+                  element.setAttribute("playsinline", "true");
+                  element.style.setProperty("position", "fixed");
+                  element.style.setProperty("left", "0");
+                  element.style.setProperty("top", "0");
+                  element.style.setProperty("width", "100vw");
+                  element.style.setProperty("height", "100vh");
+                  element.style.setProperty("object-fit", "contain");
+                  element.style.setProperty("background", "#000");
+                  element.style.setProperty("z-index", "2147483646");
+                  element.style.setProperty("pointer-events", "auto");
+                  Browser.document.body.appendChild(element);
+
+                  element.onended = function(_) {
+                      if(onEnded != null) onEnded();
+                  };
+                  element.onerror = function(_) {
+                      trace("No se pudo reproducir el vídeo HTML5: " + source);
+                      if(onEnded != null) onEnded();
+                  };
+              }
+
+              public function play():Void
+              {
+                  untyped element.play();
+              }
+
+              public function pause():Void
+              {
+                  if(element != null) element.pause();
+              }
+
+              public function resume():Void
+              {
+                  play();
+              }
+
+              public function setCanSkip(value:Bool):Void
+              {
+                  if(value && skipButton == null)
+                  {
+                      skipButton = cast Browser.document.createElement("button");
+                      skipButton.textContent = "Saltar vídeo";
+                      skipButton.style.setProperty("position", "fixed");
+                      skipButton.style.setProperty("right", "28px");
+                      skipButton.style.setProperty("bottom", "24px");
+                      skipButton.style.setProperty("z-index", "2147483647");
+                      skipButton.style.setProperty("padding", "12px 20px");
+                      skipButton.style.setProperty("border", "1px solid #fff");
+                      skipButton.style.setProperty("border-radius", "8px");
+                      skipButton.style.setProperty("background", "rgba(0,0,0,.75)");
+                      skipButton.style.setProperty("color", "#fff");
+                      skipButton.style.setProperty("font", "bold 16px Arial");
+                      skipButton.onclick = function(_) {
+                          if(onSkip != null) onSkip();
+                      };
+                      Browser.document.body.appendChild(skipButton);
+                  }
+                  else if(!value && skipButton != null)
+                  {
+                      if(skipButton.parentNode != null) skipButton.parentNode.removeChild(skipButton);
+                      skipButton = null;
+                  }
+              }
+
+              public function dispose():Void
+              {
+                  if(element != null)
+                  {
+                      element.pause();
+                      element.onended = null;
+                      element.onerror = null;
+                      element.removeAttribute("src");
+                      element.load();
+                      if(element.parentNode != null) element.parentNode.removeChild(element);
+                      element = null;
+                  }
+                  if(skipButton != null)
+                  {
+                      if(skipButton.parentNode != null) skipButton.parentNode.removeChild(skipButton);
+                      skipButton = null;
+                  }
+              }
+          }
+          #end
+
+          class VideoSprite extends FlxSpriteGroup
+          {
+          #if VIDEOS_ALLOWED
+              public var finishCallback:Void->Void = null;
+              public var onSkip:Void->Void = null;
+              public var holdingTime:Float = 0;
+              public var cover:FlxSprite;
+              public var canSkip(default, set):Bool = false;
+              public var waiting:Bool = false;
+              public var didPlay:Bool = false;
+          #if html5
+              public var videoSprite:Html5VideoElement;
+          #else
+              public var videoSprite:FlxVideoSprite;
+              public var skipSprite:FlxPieDial;
+          #end
+              private var videoName:String;
+              private var alreadyDestroyed:Bool = false;
+              final _timeToSkip:Float = 1;
+
+              public function new(videoName:String, isWaiting:Bool, canSkip:Bool = false, shouldLoop:Dynamic = false)
+              {
+                  super();
+                  this.videoName = videoName;
+                  scrollFactor.set();
+                  cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+                  waiting = isWaiting;
+
+                  if(!waiting && !html5Build())
+                  {
+                      cover = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
+                      cover.scale.set(FlxG.width + 100, FlxG.height + 100);
+                      cover.screenCenter();
+                      cover.scrollFactor.set();
+                      add(cover);
+                  }
+
+          #if html5
+                  videoSprite = new Html5VideoElement(videoName, shouldLoop);
+                  videoSprite.onEnded = function() finishVideo(false);
+                  videoSprite.onSkip = function() finishVideo(true);
+          #else
+                  videoSprite = new FlxVideoSprite();
+                  videoSprite.antialiasing = ClientPrefs.data.antialiasing;
+                  add(videoSprite);
+
+                  if(!shouldLoop)
+                  {
+                      videoSprite.bitmap.onEndReached.add(function() {
+                          if(alreadyDestroyed) return;
+                          if(cover != null)
+                          {
+                              remove(cover);
+                              cover.destroy();
+                              cover = null;
+                          }
+                          PlayState.instance.remove(this);
+                          destroy();
+                          alreadyDestroyed = true;
+                      });
+                  }
+
+                  videoSprite.bitmap.onFormatSetup.add(function()
+                  {
+                      videoSprite.setGraphicSize(FlxG.width);
+                      videoSprite.updateHitbox();
+                      videoSprite.screenCenter();
+                  });
+                  videoSprite.load(videoName, shouldLoop ? ['input-repeat=65545'] : null);
+          #end
+                  if(canSkip) this.canSkip = true;
+              }
+
+              inline function html5Build():Bool
+              {
+          #if html5
+                  return true;
+          #else
+                  return false;
+          #end
+              }
+
+          #if html5
+              function finishVideo(skipped:Bool):Void
+              {
+                  if(alreadyDestroyed) return;
+                  alreadyDestroyed = true;
+                  if(videoSprite != null) videoSprite.dispose();
+                  if(cover != null)
+                  {
+                      remove(cover);
+                      cover.destroy();
+                      cover = null;
+                  }
+                  if(PlayState.instance != null) PlayState.instance.remove(this);
+
+                  var callback:Void->Void = skipped ? onSkip : finishCallback;
+                  onSkip = null;
+                  finishCallback = null;
+                  if(callback != null) callback();
+                  super.destroy();
+              }
+          #end
+
+              override function destroy()
+              {
+          #if html5
+                  if(!alreadyDestroyed) finishVideo(false);
+                  else super.destroy();
+          #else
+                  if(alreadyDestroyed)
+                  {
+                      super.destroy();
+                      return;
+                  }
+                  if(cover != null)
+                  {
+                      remove(cover);
+                      cover.destroy();
+                      cover = null;
+                  }
+                  if(finishCallback != null) finishCallback();
+                  onSkip = null;
+                  if(PlayState.instance != null) PlayState.instance.remove(this);
+          #end
+              }
+
+              override function update(elapsed:Float)
+              {
+                  if(canSkip)
+                  {
+                      if(Controls.instance.pressed('accept'))
+                          holdingTime = Math.max(0, Math.min(_timeToSkip, holdingTime + elapsed));
+                      else if(holdingTime > 0)
+                          holdingTime = Math.max(0, FlxMath.lerp(holdingTime, -0.1, FlxMath.bound(elapsed * 3, 0, 1)));
+
+          #if html5
+                      if(holdingTime >= _timeToSkip)
+                          finishVideo(true);
+          #else
+                      updateSkipAlpha();
+                      if(holdingTime >= _timeToSkip)
+                      {
+                          if(onSkip != null) onSkip();
+                          finishCallback = null;
+                          videoSprite.bitmap.onEndReached.dispatch();
+                          PlayState.instance.remove(this);
+                          trace("Skipped video");
+                          super.destroy();
+                          return;
+                      }
+          #end
+                  }
+                  super.update(elapsed);
+              }
+
+              function set_canSkip(newValue:Bool)
+              {
+                  canSkip = newValue;
+          #if html5
+                  if(videoSprite != null) videoSprite.setCanSkip(newValue);
+          #else
+                  if(canSkip)
+                  {
+                      if(skipSprite == null)
+                      {
+                          skipSprite = new FlxPieDial(0, 0, 40, FlxColor.WHITE, 40, true, 24);
+                          skipSprite.replaceColor(FlxColor.BLACK, FlxColor.TRANSPARENT);
+                          skipSprite.x = FlxG.width - (skipSprite.width + 80);
+                          skipSprite.y = FlxG.height - (skipSprite.height + 72);
+                          skipSprite.amount = 0;
+                          add(skipSprite);
+                      }
+                  }
+                  else if(skipSprite != null)
+                  {
+                      remove(skipSprite);
+                      skipSprite.destroy();
+                      skipSprite = null;
+                  }
+          #end
+                  return canSkip;
+              }
+
+          #if !html5
+              function updateSkipAlpha()
+              {
+                  if(skipSprite == null) return;
+                  skipSprite.amount = Math.min(1, Math.max(0, (holdingTime / _timeToSkip) * 1.025));
+                  skipSprite.alpha = FlxMath.remapToRange(skipSprite.amount, 0.025, 1, 0, 1);
+              }
+          #end
+
+              public function resume()
+              {
+                  if(videoSprite != null) videoSprite.resume();
+              }
+
+              public function pause()
+              {
+                  if(videoSprite != null) videoSprite.pause();
+              }
+          #end
+          }
+          ''', encoding="utf-8")
+          print("Reproductor de vídeo con HTMLVideoElement generado para HTML5.")
           PY
 
       - name: Registrar semanas y JSON dentro del código HTML5
@@ -691,9 +1251,11 @@ jobs:
           retention-days: 14
 
       - name: Configurar GitHub Pages
+        if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
 
       - name: Preparar página
+        if: github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -703,11 +1265,13 @@ jobs:
           test -s _site/PsychEngine.js
 
       - name: Subir artefacto de Pages
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
       - name: Publicar primera versión
+        if: github.ref == 'refs/heads/main'
         id: deployment
         uses: actions/deploy-pages@v5
 

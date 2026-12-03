@@ -6,6 +6,7 @@ on:
     branches: ["main", "repair/html5-media-assets", "repair/week-background-pngs"]
     paths:
       - ".github/workflows/build-vs-missa-web.yml"
+      - "webport/**"
 
 permissions:
   contents: read
@@ -1141,6 +1142,72 @@ jobs:
           }
           ''', encoding="utf-8")
           print("Reproductor de vídeo con HTMLVideoElement generado para HTML5.")
+          PY
+
+      - name: Convertir escenarios Lua a StageData JSON para HTML5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp webport/WebStageEvents.hx source/backend/WebStageEvents.hx
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import shutil
+
+          manifest_path = Path("webport/stage-objects.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          stages_root = Path("assets/shared/stages")
+          images_root = Path("assets/shared/images")
+          if manifest.get("format") != "PsychEngine StageData objects":
+              raise SystemExit("Formato de representación de escenarios desconocido.")
+
+          total = 0
+          for stage_name, objects in manifest.get("stages", {}).items():
+              stage_file = stages_root / (stage_name + ".json")
+              if not stage_file.is_file():
+                  matches = [p for p in stages_root.glob("*.json")
+                             if p.stem.lower() == stage_name.lower()]
+                  if not matches:
+                      raise SystemExit(f"No existe el JSON original de la etapa: {stage_name}")
+                  stage_file = matches[0]
+
+              for index, obj in enumerate(objects):
+                  if obj.get("type") == "sprite":
+                      image_path = images_root / (obj["image"] + ".png")
+                      if not image_path.is_file():
+                          raise SystemExit(
+                              f"Imagen de escenario ausente: {stage_name}[{index}] -> {image_path}"
+                          )
+                  if not isinstance(obj.get("scale"), list) or len(obj["scale"]) != 2:
+                      raise SystemExit(f"Escala inválida: {stage_name}[{index}]")
+                  if not isinstance(obj.get("scroll"), list) or len(obj["scroll"]) != 2:
+                      raise SystemExit(f"Scroll inválido: {stage_name}[{index}]")
+
+              data = json.loads(stage_file.read_text(encoding="utf-8-sig"))
+              data["objects"] = objects
+              rendered = json.dumps(data, ensure_ascii=False, indent=2) + "\\n"
+              stage_file.write_text(rendered, encoding="utf-8")
+              lower_alias = stages_root / (stage_name.lower() + ".json")
+              if lower_alias != stage_file:
+                  lower_alias.write_text(rendered, encoding="utf-8")
+              total += len(objects)
+              print(f"STAGE_JSON_HTML5: {stage_name} | objetos={len(objects)}")
+
+          print(f"Representación HTML5 validada: {len(manifest['stages'])} etapas, {total} objetos.")
+          PY
+
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/states/PlayState.hx")
+          source = p.read_text(encoding="utf-8")
+          marker = "\\t\\tcallOnScripts('onStepHit');"
+          call = marker + "\\n#if html5\\n\\t\\tbackend.WebStageEvents.onStepHit(this, curStep);\\n#end"
+          if "backend.WebStageEvents.onStepHit(this, curStep);" not in source:
+              if marker not in source:
+                  raise SystemExit("No se encontró el punto de entrada de stepHit() en PlayState.")
+              source = source.replace(marker, call, 1)
+              p.write_text(source, encoding="utf-8")
+          print("Adaptador de eventos de escenario conectado a PlayState.stepHit().")
           PY
 
       - name: Registrar semanas y JSON dentro del código HTML5

@@ -1429,6 +1429,37 @@ jobs:
           print("JSON incluidos en WebWeekRegistry.hx:", len(entries))
           PY
 
+      - name: Evitar crash cuando un tipo de nota no tiene configuración TXT
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("source/backend/NoteTypesConfig.hx")
+          source = path.read_text(encoding="utf-8")
+          old = "if(str == null || !str.contains(':') || !str.contains('=')) noteTypesData.set(name, null);"
+          new = """if(str == null || !str.contains(':') || !str.contains('=')) {
+          \t\t\tnoteTypesData.set(name, null);
+          \t\t\treturn null;
+          \t\t}"""
+          if old in source:
+              source = source.replace(old, new, 1)
+              path.write_text(source, encoding="utf-8")
+              print("NoteTypesConfig: ausencia de custom_notetypes/<nombre>.txt ahora produce configuración vacía.")
+          elif new in source:
+              print("NoteTypesConfig ya contiene la protección para tipos de nota sin TXT.")
+          else:
+              raise SystemExit("No se encontró la línea original de NoteTypesConfig; se detiene para evitar una edición incorrecta.")
+
+          # Verificar que el retorno ocurre antes de CoolUtil.listFromString(str).
+          check = source.index("return null;", source.index("public static function loadNoteTypeData"))
+          parser = source.index("CoolUtil.listFromString(str)", source.index("public static function loadNoteTypeData"))
+          if check > parser:
+              raise SystemExit("La protección quedó después del parser y no evitaría el crash.")
+          print("Protección de carga de tipos de nota validada.")
+          PY
+
       - name: Instalar Haxe
         uses: krdlab/setup-haxe@v1
         with:

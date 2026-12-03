@@ -1,0 +1,205 @@
+name: Diagnosticar canciones que quedan en negro
+
+on:
+  push:
+    branches: ["repair/week-background-pngs"]
+    paths:
+      - ".github/workflows/diagnose-crashing-songs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-original-mod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout del adaptador HTML5
+        uses: actions/checkout@v4
+        with:
+          ref: repair/week-background-pngs
+          sparse-checkout: |
+            webport/stage-objects.json
+            webport/WebStageEvents.hx
+
+      - name: Descargar ZIP original de VS Missasinfonia V3
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/mariojr1317/vs-missa-1.0.1/releases/download/Psych-Engine-1.0.1/fnf_vs_missasinfonia_v3_fe527.zip" -o /tmp/mod.zip
+          mkdir -p /tmp/mod
+          unzip -q /tmp/mod.zip -d /tmp/mod
+          echo "ZIP original descargado y extraído."
+
+      - name: Cruzar charts, personajes, notas, eventos y escenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re, unicodedata
+
+          base = Path("/tmp/mod")
+          mod = next((p for p in base.iterdir() if p.is_dir() and any((p/x).is_dir() for x in ("data","songs","weeks"))), base)
+          data, songs, weeks = mod/"data", mod/"songs", mod/"weeks"
+          stages, chars = mod/"stages", mod/"characters"
+          manifest = json.loads(Path("webport/stage-objects.json").read_text(encoding="utf-8"))
+          manifest_names = {x.lower() for x in manifest.get("stages", {})}
+          targets = {
+              "cancion_china": "Canción china",
+              "cuarentena": "Cuarentena",
+              "rock_time": "Rock Time",
+              "determinacion": "Determinación",
+              "rap_kirby": "Rap de Kirby",
+              "cursed_symphony": "Cursed Symphony",
+          }
+
+          def norm(v):
+              v = unicodedata.normalize("NFKD", str(v)).encode("ascii","ignore").decode().lower()
+              return re.sub(r"[^a-z0-9]", "", v)
+
+          def event_names(items):
+              found=set()
+              if not isinstance(items,list): return []
+              for item in items:
+                  if not isinstance(item,list) or len(item)<2: continue
+                  definitions=item[1]
+                  if isinstance(definitions,list):
+                      for definition in definitions:
+                          if isinstance(definition,list) and definition:
+                              found.add(str(definition[0]))
+              return sorted(found)
+
+          def emit(s):
+              print(s)
+              report.write(s+"\n")
+
+          with Path("crashing-songs-diagnosis.txt").open("w",encoding="utf-8") as report:
+              emit("VS MISSASINFONIA V3 — INFORME DETALLADO")
+              emit(f"MOD_ROOT: {mod}")
+              emit("")
+
+              emit("=== MAPA DE SEMANAS ===")
+              for wf in sorted(weeks.glob("*.json")):
+                  try: w=json.loads(wf.read_text(encoding="utf-8-sig"))
+                  except Exception as e:
+                      emit(f"WEEK INVALID {wf.name}: {e}"); continue
+                  names=[str(row[0]) for row in w.get("songs",[]) if isinstance(row,list) and row]
+                  emit(f"{wf.name}: {', '.join(names)}")
+              emit("")
+
+              for slug,label in targets.items():
+                  emit(f"=== {label} [{slug}] ===")
+                  folder=data/slug
+                  audio_folder=songs/slug
+                  chart=folder/f"{slug}.json"
+                  if not chart.is_file():
+                      matches=[p for p in data.iterdir() if p.is_dir() and norm(p.name)==norm(slug)]
+                      emit("CHART: no se encontró ruta exacta; posibles="+", ".join(p.name for p in matches))
+                      if matches: folder=matches[0]; chart=folder/f"{folder.name}.json"
+                  else: emit(f"CHART_PATH: {chart.relative_to(mod)}")
+
+                  chart_obj={}
+                  if chart.is_file():
+                      try:
+                          raw=json.loads(chart.read_text(encoding="utf-8-sig"))
+                          chart_obj=raw.get("song",raw)
+                          if not isinstance(chart_obj,dict): raise ValueError("song no es objeto")
+                          notes=chart_obj.get("notes",[])
+                          events=chart_obj.get("events",[])
+                          emit("CHART_FIELDS: "+", ".join(sorted(chart_obj.keys())))
+                          emit("CHART_META: "+json.dumps({k:chart_obj.get(k) for k in ("song","bpm","stage","player1","player2","gfVersion","needsVoices","format","arrowSkin","splashSkin")},ensure_ascii=False))
+                          for field in ("player1","player2","gfVersion"):
+                              character=chart_obj.get(field)
+                              if not character: continue
+                              charfile=chars/f"{character}.json"
+                              if not charfile.is_file():
+                                  case_matches=[p.name for p in chars.glob("*.json") if p.stem.lower()==str(character).lower()] if chars.exists() else []
+                                  emit(f"CHARACTER_{field}: {character} | missing exact JSON; case-insensitive matches={case_matches}")
+                              else:
+                                  try:
+                                      cdata=json.loads(charfile.read_text(encoding="utf-8-sig"))
+                                      image_name=cdata.get("image","")
+                                      image_matches=[str(p.relative_to(mod)) for p in (mod/"images").rglob("*") if p.is_file() and p.stem.lower()==str(image_name).split(",")[0].lower() and p.suffix.lower() in (".png",".xml",".txt")] if (mod/"images").exists() else []
+                                      emit(f"CHARACTER_{field}: {character} | JSON_OK | image={image_name!r} | matching images={image_matches[:8]}")
+                                  except Exception as ce: emit(f"CHARACTER_{field}: {character} | JSON_ERROR {ce}")
+                          for field in ("arrowSkin","splashSkin"):
+                              skin=chart_obj.get(field)
+                              if skin and str(skin).strip():
+                                  matches=[str(p.relative_to(mod)) for p in (mod/"images").rglob("*") if p.is_file() and p.stem.lower()==str(skin).strip().lower() and p.suffix.lower() in (".png",".xml",".json")] if (mod/"images").exists() else []
+                                  emit(f"SKIN_{field}: {skin!r} | files={matches[:10]}")
+                          emit(f"NOTES: {len(notes) if isinstance(notes,list) else 'tipo inválido'} secciones; EVENTS_IN_CHART: {len(events) if isinstance(events,list) else 'tipo inválido'}")
+                          note_types=set(); bad_notes=0; note_count=0
+                          for sec in notes if isinstance(notes,list) else []:
+                              for n in sec.get("sectionNotes",[]) if isinstance(sec,dict) else []:
+                                  note_count += 1
+                                  if isinstance(n,list) and len(n)>3 and n[3] not in (None,""):
+                                      note_types.add(str(n[3]))
+                                  if not isinstance(n,list) or len(n)<3: bad_notes += 1
+                          emit(f"NOTE_COUNT: {note_count}; NOTE_TYPES: {', '.join(sorted(note_types)) or '(default)'}; malformed note rows={bad_notes}")
+                          emit("EVENT_NAMES_IN_CHART: "+(", ".join(event_names(events)) or "(none)"))
+                          stage=chart_obj.get("stage")
+                          if stage:
+                              st=stages/f"{stage}.json"
+                              lua=stages/f"{stage}.lua"
+                              emit(f"STAGE_JSON: {st.is_file()} ({st.name}); STAGE_LUA: {lua.is_file()} ({lua.name})")
+                              emit(f"STAGE_IN_WEB_MANIFEST: {str(stage).lower() in manifest_names}")
+                              if st.is_file():
+                                  try:
+                                      so=json.loads(st.read_text(encoding="utf-8-sig"))
+                                      emit("STAGE_META: "+json.dumps({k:so.get(k) for k in ("directory","defaultZoom","stageUI","boyfriend","girlfriend","opponent","hide_girlfriend")},ensure_ascii=False))
+                                  except Exception as e: emit(f"STAGE_JSON_ERROR: {e}")
+                              if lua.is_file():
+                                  txt=lua.read_text(encoding="utf-8-sig",errors="ignore")
+                                  funcs=[x for x in ("onCreate","onCreatePost","onUpdate","onUpdatePost","onStepHit","onBeatHit","onEvent","onCountdownStarted","onSongStart") if x+"(" in txt]
+                                  calls=[x for x in ("makeLuaSprite","makeAnimatedLuaSprite","addLuaSprite","setProperty","setPropertyFromClass","runHaxeCode","startVideo","triggerEvent","setObjectCamera") if x in txt]
+                                  emit("STAGE_LUA_CALLBACKS: "+(", ".join(funcs) or "(ninguno)"))
+                                  emit("STAGE_LUA_API: "+(", ".join(calls) or "(ninguna detectada)"))
+                      except Exception as e:
+                          emit(f"CHART_ERROR: {type(e).__name__}: {e}")
+                  else:
+                      emit("CHART: AUSENTE")
+
+                  evfile=folder/"events.json"
+                  if evfile.is_file():
+                      try:
+                          evraw=json.loads(evfile.read_text(encoding="utf-8-sig"))
+                          evsong=evraw.get("song",evraw)
+                          evs=evsong.get("events",[]) if isinstance(evsong,dict) else []
+                          emit(f"EVENTS_JSON: {evfile.relative_to(mod)}; count={len(evs) if isinstance(evs,list) else 'tipo inválido'}")
+                          emit("EVENT_NAMES_IN_EVENTS_JSON: "+(", ".join(event_names(evs)) or "(none)"))
+                      except Exception as e: emit(f"EVENTS_JSON_ERROR: {e}")
+                  else: emit("EVENTS_JSON: ausente")
+
+                  audio=[]
+                  audio_matches=[p for p in songs.iterdir() if p.is_dir() and p.name.lower()==slug.lower()] if songs.exists() else []
+                  if audio_matches:
+                      audio_folder=audio_matches[0]
+                      audio=sorted(p for p in audio_folder.iterdir() if p.is_file() and p.suffix.lower() in (".ogg",".mp3",".wav",".m4a"))
+                  emit("AUDIO: "+(", ".join(f"{p.name} {p.stat().st_size}B" for p in audio) or "NO ENCONTRADO"))
+                  emit("")
+
+              emit("=== CARPETAS LUA POR CANCIÓN ===")
+              for slug,label in targets.items():
+                  folder=data/slug
+                  files=sorted(folder.glob("*.lua")) if folder.exists() else []
+                  emit(f"{label}: "+(", ".join(p.name for p in files) or "sin Lua local"))
+              emit("")
+              emit("=== CUSTOM NOTE TYPES ===")
+              croot=mod/"custom_notetypes"
+              emit("Archivos: "+(", ".join(p.name for p in croot.iterdir() if p.is_file()) if croot.exists() else "carpeta ausente"))
+              emit("=== CUSTOM EVENTS ===")
+              eroot=mod/"custom_events"
+              emit("Archivos: "+(", ".join(p.name for p in eroot.iterdir() if p.is_file()) if eroot.exists() else "carpeta ausente"))
+              emit("")
+              emit("=== FIN ===")
+          print("Informe detallado generado.")
+          PY
+
+      - name: Subir informe
+        uses: actions/upload-artifact@v4
+        with:
+          name: crashing-songs-diagnosis-detailed
+          path: crashing-songs-diagnosis.txt
+          retention-days: 14

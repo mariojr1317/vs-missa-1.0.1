@@ -170,8 +170,8 @@ jobs:
           for p in Path("source").rglob("*.hx"):
               s = p.read_text(encoding="utf-8")
               lines = []
-              uses_file = re.search(r"(?<![A-Za-z0-9_.])File\\.", s) is not None
-              uses_fs = re.search(r"(?<![A-Za-z0-9_.])FileSystem\\.", s) is not None
+              uses_file = "File." in s
+              uses_fs = "FileSystem." in s
               if uses_file and "import backend.WebFile as File;" not in s:
                   lines.append("#if html5")
                   lines.append("import backend.WebFile as File;")
@@ -186,7 +186,7 @@ jobs:
                   parts = s.splitlines()
                   insert_at = 1 if parts and parts[0].startswith("package ") else 0
                   parts[insert_at:insert_at] = lines
-                  p.write_text("\\n".join(parts) + "\\n", encoding="utf-8")
+                  p.write_text(chr(10).join(parts) + chr(10), encoding="utf-8")
 
           # Prevent js.html.Option from shadowing Psych Engine's options.Option
           # in both constructor expressions and local variable type declarations.

@@ -1460,6 +1460,12 @@ jobs:
           print("Protección de carga de tipos de nota validada.")
           PY
 
+      - name: Rediseñar Main Menu con estilo Missasinfonia
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 webport-config/webport/patch-main-menu.py
+
       - name: Instalar Haxe
         uses: krdlab/setup-haxe@v1
         with:

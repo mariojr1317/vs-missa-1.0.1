@@ -1496,7 +1496,7 @@ jobs:
           haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c072720e0d1236b94afe68e3e
           haxelib run lime setup -y
 
-      - name: Compilar juego para navegador
+            - name: Compilar juego para navegador
         shell: bash
         run: |
           set -euo pipefail
@@ -1504,8 +1504,10 @@ jobs:
           test -s export/release/html5/bin/index.html
           test -s export/release/html5/bin/PsychEngine.js
           echo "Build HTML5 listo:"
-          du -sh export/release/htm      
-          - name: Subir primera versión compilada
+          du -sh export/release/html5/bin
+          find export/release/html5/bin -type f | wc -l
+
+      - name: Subir primera versión compilada
         uses: actions/upload-artifact@v4
         with:
           name: vs-missasinfonia-v3-web-first
@@ -1539,7 +1541,4 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}l5/bin
-          find export/release/html5/bin -type f | wc -l
-
-      
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

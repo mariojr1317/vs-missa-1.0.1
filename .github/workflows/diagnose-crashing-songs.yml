@@ -1,0 +1,174 @@
+name: Diagnosticar canciones que quedan en negro
+
+on:
+  push:
+    branches: ["repair/week-background-pngs"]
+    paths:
+      - ".github/workflows/diagnose-crashing-songs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-original-mod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar ZIP original de VS Missasinfonia V3
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/mariojr1317/vs-missa-1.0.1/releases/download/Psych-Engine-1.0.1/fnf_vs_missasinfonia_v3_fe527.zip" -o /tmp/mod.zip
+          mkdir -p /tmp/mod
+          unzip -q /tmp/mod.zip -d /tmp/mod
+          echo "ZIP descargado y extraído."
+          find /tmp/mod -maxdepth 3 -name pack.json -o -name weekList.txt | head -40
+
+      - name: Analizar semanas, charts, audio, escenarios y scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re, unicodedata
+
+          base = Path("/tmp/mod")
+          roots = [p for p in base.iterdir() if p.is_dir()]
+          mod = next((p for p in roots if any((p/x).is_dir() for x in ("data","songs","weeks"))), base)
+          data = mod / "data"
+          songs = mod / "songs"
+          weeks = mod / "weeks"
+          stages = mod / "stages"
+          chars = mod / "characters"
+
+          targets = [
+              "Canción china", "Cuarentena", "Rock Time",
+              "Determinación", "Rap de Kirby", "Cursed Symphony"
+          ]
+
+          def norm(value):
+              value = unicodedata.normalize("NFKD", str(value)).encode("ascii","ignore").decode().lower()
+              return re.sub(r"[^a-z0-9]", "", value)
+
+          def slug(value):
+              return re.sub(r"[~&;:<>#]", "-", str(value).lower()).replace(" ", "-")
+
+          def emit(s):
+              print(s)
+              report.write(s + "\n")
+
+          report_path = Path("crashing-songs-diagnosis.txt")
+          with report_path.open("w", encoding="utf-8") as report:
+              emit("VS MISSASINFONIA V3 — DIAGNÓSTICO DE CANCIONES")
+              emit(f"Raíz detectada: {mod}")
+              emit("Títulos reportados: " + " | ".join(targets))
+              emit("")
+
+              week_song_names = []
+              if weeks.exists():
+                  emit("=== SEMANAS Y NOMBRES EXACTOS DE CANCIONES ===")
+                  for wf in sorted(weeks.glob("*.json")):
+                      try:
+                          obj = json.loads(wf.read_text(encoding="utf-8-sig"))
+                      except Exception as exc:
+                          emit(f"WEEK_JSON_INVALIDO {wf.name}: {exc}")
+                          continue
+                      emit(f"SEMANA {wf.name}")
+                      for row in obj.get("songs", []) or []:
+                          if isinstance(row, list) and row:
+                              name = str(row[0])
+                              week_song_names.append(name)
+                              emit(f"  - {name!r} => slug esperado {slug(name)!r}")
+                  emit("")
+
+              data_dirs = sorted(p for p in data.iterdir() if p.is_dir()) if data.exists() else []
+              song_dirs = sorted(p for p in songs.iterdir() if p.is_dir()) if songs.exists() else []
+              emit("=== CARPETAS DE CHARTS Y AUDIO ===")
+              emit("DATA_DIRS: " + ", ".join(p.name for p in data_dirs))
+              emit("SONG_DIRS: " + ", ".join(p.name for p in song_dirs))
+              emit("")
+
+              all_names = targets + week_song_names
+              for target in targets:
+                  key = norm(target)
+                  emit(f"=== CANDIDATO: {target} ===")
+                  week_hits = [x for x in week_song_names if key in norm(x) or norm(x) in key]
+                  data_hits = [p for p in data_dirs if key in norm(p.name) or norm(p.name) in key]
+                  audio_hits = [p for p in song_dirs if key in norm(p.name) or norm(p.name) in key]
+                  emit("  Coincidencias en semanas: " + (", ".join(repr(x) for x in week_hits) or "ninguna exacta"))
+                  emit("  Carpetas data: " + (", ".join(p.name for p in data_hits) or "ninguna exacta"))
+                  emit("  Carpetas songs: " + (", ".join(p.name for p in audio_hits) or "ninguna exacta"))
+                  if not data_hits:
+                      near = [p.name for p in data_dirs if any(norm(t)[:5] in norm(p.name) for t in target.split() if len(norm(t)) >= 5)]
+                      emit("  Posibles nombres relacionados en data: " + (", ".join(near[:20]) or "ninguno"))
+                  candidates = data_hits or [p for p in data_dirs if any(norm(x) == norm(p.name) for x in week_hits)]
+                  for folder in candidates:
+                      chart_files = sorted(folder.glob("*.json"))
+                      for chart in chart_files:
+                          try:
+                              raw = json.loads(chart.read_text(encoding="utf-8-sig"))
+                              song_obj = raw.get("song", raw)
+                              notes = song_obj.get("notes", []) if isinstance(song_obj, dict) else []
+                              events = song_obj.get("events", []) if isinstance(song_obj, dict) else []
+                              stage = song_obj.get("stage") if isinstance(song_obj, dict) else None
+                              bpm = song_obj.get("bpm") if isinstance(song_obj, dict) else None
+                              emit(f"  CHART_OK {chart.name}: song={song_obj.get('song')!r}, bpm={bpm!r}, stage={stage!r}, sections={len(notes) if isinstance(notes,list) else 'tipo-invalido'}, events={len(events) if isinstance(events,list) else 'tipo-invalido'}")
+                              if not isinstance(notes, list):
+                                  emit(f"  CHART_WARNING notes no es array: {chart}")
+                              if stage and stages.exists():
+                                  matches = [p.name for p in stages.iterdir() if p.stem.lower() == str(stage).lower()]
+                                  emit("  STAGE_MATCH: " + (", ".join(matches) or f"NO ENCONTRADO ({stage})"))
+                              if stage:
+                                  stage_scripts = [p.name for p in stages.glob("*.lua") if p.stem.lower() == str(stage).lower()] if stages.exists() else []
+                                  if stage_scripts:
+                                      emit("  STAGE_LUA: " + ", ".join(stage_scripts) + " (no se ejecuta automáticamente en este port HTML5)")
+                          except Exception as exc:
+                              emit(f"  CHART_JSON_INVALIDO {chart.name}: {exc}")
+                  audio_folders = audio_hits or [p for p in song_dirs if any(norm(x) == norm(p.name) for x in week_hits)]
+                  for folder in audio_folders:
+                      audio = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in (".ogg",".mp3",".wav",".m4a"))
+                      emit("  AUDIO_FILES: " + (", ".join(f"{p.name} [{p.stat().st_size} bytes]" for p in audio) or "NINGUNO"))
+                  emit("")
+
+              emit("=== JSON DE CHARTS: VALIDACIÓN GLOBAL ===")
+              invalid = []
+              chart_count = 0
+              if data.exists():
+                  for p in data.rglob("*.json"):
+                      try:
+                          obj = json.loads(p.read_text(encoding="utf-8-sig"))
+                          so = obj.get("song", obj)
+                          if isinstance(so, dict) and "notes" in so:
+                              chart_count += 1
+                      except Exception as exc:
+                          invalid.append((str(p.relative_to(mod)), str(exc)))
+              emit(f"Charts JSON interpretables: {chart_count}")
+              emit(f"JSON inválidos bajo data/: {len(invalid)}")
+              for p, exc in invalid[:100]:
+                  emit(f"  INVALID_JSON {p}: {exc}")
+              emit("")
+
+              emit("=== SCRIPTS LUA RELACIONADOS ===")
+              lua_files = sorted(mod.rglob("*.lua"))
+              emit(f"Total de scripts Lua: {len(lua_files)}")
+              tokens = ("onCreate", "onCreatePost", "onUpdate", "onUpdatePost", "onStepHit", "onBeatHit", "onEvent", "startVideo", "runHaxeCode", "addLuaScript", "callOnLuas")
+              for p in lua_files:
+                  try:
+                      txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+                  except Exception:
+                      continue
+                  if any(norm(t) in norm(txt) for t in targets) or p.parent.name.lower() in {norm(t) for t in targets}:
+                      funcs = [t for t in tokens if t in txt]
+                      emit(f"  LUA {p.relative_to(mod)} | callbacks: {', '.join(funcs) or 'no detectados'}")
+              emit("")
+              emit("=== FIN DEL DIAGNÓSTICO ===")
+          print(f"Reporte guardado en {report_path}")
+          PY
+
+      - name: Subir reporte de diagnóstico
+        uses: actions/upload-artifact@v4
+        with:
+          name: crashing-songs-diagnosis
+          path: crashing-songs-diagnosis.txt
+          retention-days: 14

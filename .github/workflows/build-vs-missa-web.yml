@@ -32,6 +32,17 @@ jobs:
           ref: 88562d66df67fd3034b7e2d6ce14b53fb24d2585
           fetch-depth: 1
 
+      # El checkout principal usa el commit del motor; recuperar aparte
+      # los archivos de configuración/representación del repositorio del mod.
+      - name: Descargar adaptadores WebPort del repositorio
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.ref }}
+          path: webport-config
+          sparse-checkout: |
+            webport
+
       - name: Asegurar classpath de HScript sin activar scripts en HTML5
         shell: bash
         run: |
@@ -1148,13 +1159,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp webport/WebStageEvents.hx source/backend/WebStageEvents.hx
+          cp webport-config/webport/WebStageEvents.hx source/backend/WebStageEvents.hx
           python3 - <<'PY'
           from pathlib import Path
           import json
           import shutil
 
-          manifest_path = Path("webport/stage-objects.json")
+          manifest_path = Path("webport-config/webport/stage-objects.json")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
           stages_root = Path("assets/shared/stages")
           images_root = Path("assets/shared/images")

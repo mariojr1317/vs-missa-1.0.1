@@ -184,7 +184,11 @@ jobs:
                   injected_fs += 1
               if lines:
                   parts = s.splitlines()
-                  insert_at = 1 if parts and parts[0].startswith("package ") else 0
+                  insert_at = 0
+                  for index, line in enumerate(parts[:20]):
+                      if line.strip().startswith("package"):
+                          insert_at = index + 1
+                          break
                   parts[insert_at:insert_at] = lines
                   p.write_text(chr(10).join(parts) + chr(10), encoding="utf-8")
 

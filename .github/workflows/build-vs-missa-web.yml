@@ -264,6 +264,44 @@ jobs:
           echo "Recursos originales: $(find "$MOD_ROOT" -type f | wc -l)"
           du -sh "$MOD_ROOT"
 
+          echo "=== Carpetas originales del ZIP (raíz y primer nivel) ==="
+          find "$MOD_ROOT" -mindepth 1 -maxdepth 2 -type d -printf '%P\n' | sort
+
+          echo "=== Referencias de fondos declaradas en JSON de weeks ==="
+          python3 - "$MOD_ROOT" <<'PY'
+          from pathlib import Path
+          import json
+          import sys
+          root = Path(sys.argv[1])
+          print("MOD ROOT:", root)
+          for file in sorted((root / "weeks").glob("*.json")):
+              try:
+                  data = json.loads(file.read_text(encoding="utf-8-sig"))
+              except Exception as exc:
+                  print(file.name, "JSON ERROR:", exc)
+                  continue
+              print(file.name, "weekBackground =", repr(data.get("weekBackground")),
+                    "| weekName =", repr(data.get("weekName")))
+          PY
+
+          echo "=== PNG originales relacionados con BG/background/week ==="
+          find "$MOD_ROOT" -type f -iname '*.png' -printf '%P\n' |
+            grep -Ei '(^|/)(bg|bg.?s|background|week)([^/]*|/)|bg|background' |
+            sort | head -300 || true
+
+          echo "=== PNG dentro de images/storymenu y images/menubackgrounds ==="
+          for folder in "$MOD_ROOT/images/storymenu" "$MOD_ROOT/images/menubackgrounds"; do
+            if [[ -d "$folder" ]]; then
+              echo "FOLDER: ${folder#"$MOD_ROOT"/}"
+              find "$folder" -type f -printf '%P\n' | sort
+            else
+              echo "FOLDER MISSING: ${folder#"$MOD_ROOT"/}"
+            fi
+          done
+
+          echo "=== Todos los PNG del mod ==="
+          find "$MOD_ROOT/images" -type f -iname '*.png' -printf '%P\n' | sort
+
       - name: Adaptar precarga para navegador (sin hilos nativos)
         shell: bash
         run: |

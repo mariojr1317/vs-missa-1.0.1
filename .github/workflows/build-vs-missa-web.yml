@@ -544,6 +544,44 @@ jobs:
 
           week_file = Path("source/backend/WeekData.hx")
           source = week_file.read_text(encoding="utf-8")
+          # En JavaScript, Reflect.fields(this) solo devuelve los campos inicializados
+          # de la instancia; en este constructor eso incluye folder pero no los campos
+          # declarados sin valor inicial. Por eso songs quedaba null y se descartaban
+          # todas las semanas. En HTML5 asignamos los campos de forma explícita.
+          old_constructor = """\tpublic function new(weekFile:WeekFile, fileName:String) {
+          \t\t// here ya go - MiguelItsOut
+          \t\tfor (field in Reflect.fields(weekFile))
+          \t\t\tif(Reflect.fields(this).contains(field)) // Reflect.hasField() won't fucking work :/
+          \t\t\t\tReflect.setProperty(this, field, Reflect.getProperty(weekFile, field));
+
+          \t\tthis.fileName = fileName;
+          \t}"""
+          new_constructor = """\tpublic function new(weekFile:WeekFile, fileName:String) {
+          #if html5
+          \t\tthis.songs = weekFile.songs;
+          \t\tthis.weekCharacters = weekFile.weekCharacters;
+          \t\tthis.weekBackground = weekFile.weekBackground;
+          \t\tthis.weekBefore = weekFile.weekBefore;
+          \t\tthis.storyName = weekFile.storyName;
+          \t\tthis.weekName = weekFile.weekName;
+          \t\tthis.startUnlocked = weekFile.startUnlocked;
+          \t\tthis.hiddenUntilUnlocked = weekFile.hiddenUntilUnlocked;
+          \t\tthis.hideStoryMode = weekFile.hideStoryMode;
+          \t\tthis.hideFreeplay = weekFile.hideFreeplay;
+          \t\tthis.difficulties = weekFile.difficulties;
+          #else
+          \t\t// here ya go - MiguelItsOut
+          \t\tfor (field in Reflect.fields(weekFile))
+          \t\t\tif(Reflect.fields(this).contains(field)) // Reflect.hasField() won't fucking work :/
+          \t\t\t\tReflect.setProperty(this, field, Reflect.getProperty(weekFile, field));
+          #end
+
+          \t\tthis.fileName = fileName;
+          \t}"""
+          if old_constructor not in source:
+              raise SystemExit("No se encontró el constructor original de WeekData")
+          source = source.replace(old_constructor, new_constructor, 1)
+          print("Copiar explícitamente campos de semana en HTML5: OK")
           old = "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\n\t{\n\t\tweeksList = [];"
           new = (
               "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\n\t{\n"

@@ -89,6 +89,125 @@ jobs:
           print("FileDialogHandler preparado para archivos HTML5.")
           PY
 
+      - name: Añadir compatibilidad de APIs de archivos para HTML5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          # Shim de lectura/escritura sobre los assets del paquete web.
+          Path("source/File.hx").write_text("""#if html5
+          import openfl.utils.Assets;
+          import openfl.net.FileReference;
+          import haxe.io.Bytes;
+          import haxe.io.Path;
+
+          class File {
+          \tpublic static function getContent(path:String):String {
+          \t\tvar p = StringTools.replace(path, "\\\\", "/");
+          \t\tif (Assets.exists(p)) return Assets.getText(p);
+          \t\tif (!p.startsWith("assets/") && Assets.exists("assets/" + p))
+          \t\t\treturn Assets.getText("assets/" + p);
+          \t\tthrow new haxe.Exception("Asset de texto no encontrado: " + path);
+          \t}
+          \tpublic static function getBytes(path:String):Bytes return Bytes.ofString(getContent(path));
+          \tpublic static function saveContent(path:String, data:String):Void {
+          \t\tnew FileReference().save(data, Path.withoutDirectory(path));
+          \t}
+          \tpublic static function saveBytes(path:String, data:Bytes):Void {
+          \t\tnew FileReference().save(data.toString(), Path.withoutDirectory(path));
+          \t}
+          }
+          #end
+          """, encoding="utf-8")
+
+          Path("source/FileSystem.hx").write_text("""#if html5
+          import openfl.utils.Assets;
+
+          class FileSystem {
+          \tstatic function clean(path:String):String {
+          \t\tvar p = StringTools.replace(path, "\\\\", "/");
+          \t\twhile (p.startsWith("./")) p = p.substr(2);
+          \t\tif (!p.startsWith("assets/")) p = "assets/" + p;
+          \t\treturn p;
+          \t}
+          \tpublic static function exists(path:String):Bool {
+          \t\tvar p = clean(path);
+          \t\tif (Assets.exists(p)) return true;
+          \t\tvar prefix = p.endsWith("/") ? p : p + "/";
+          \t\tfor (asset in Assets.list()) if (asset.startsWith(prefix)) return true;
+          \t\treturn false;
+          \t}
+          \tpublic static function readDirectory(path:String):Array<String> {
+          \t\tvar prefix = clean(path);
+          \t\tif (!prefix.endsWith("/")) prefix += "/";
+          \t\tvar found:Array<String> = [];
+          \t\tfor (asset in Assets.list()) {
+          \t\t\tif (!asset.startsWith(prefix)) continue;
+          \t\t\tvar rest = asset.substr(prefix.length);
+          \t\t\tif (rest.length == 0) continue;
+          \t\t\tvar name = rest.split("/")[0];
+          \t\t\tif (name.length > 0 && !found.contains(name)) found.push(name);
+          \t\t}
+          \t\tfound.sort(Reflect.compare);
+          \t\treturn found;
+          \t}
+          \tpublic static function isDirectory(path:String):Bool return readDirectory(path).length > 0;
+          \tpublic static function createDirectory(path:String):Void {}
+          \tpublic static function deleteFile(path:String):Void {}
+          }
+          #end
+          """, encoding="utf-8")
+
+          # All settings must explicitly resolve the engine's own Option class.
+          for p in Path("source/options").glob("*.hx"):
+              s = p.read_text(encoding="utf-8")
+              p.write_text(s.replace("new Option(", "new options.Option("), encoding="utf-8")
+
+          # Platform-specific memory and working-directory APIs.
+          p = Path("source/debug/FPSCounter.hx")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace(
+              "inline function get_memoryMegas():Float\n\t\treturn cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);",
+              """inline function get_memoryMegas():Float {
+          #if cpp
+          \treturn cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);
+          #else
+          \treturn 0;
+          #end
+          }"""
+          )
+          p.write_text(s, encoding="utf-8")
+
+          p = Path("source/backend/CoolUtil.hx")
+          s = p.read_text(encoding="utf-8").replace(
+              'FlxG.error("Platform is not supported for CoolUtil.openFolder");',
+              'FlxG.log.error("Platform is not supported for CoolUtil.openFolder");'
+          )
+          p.write_text(s, encoding="utf-8")
+
+          p = Path("source/states/editors/content/PreloadListSubState.hx")
+          s = p.read_text(encoding="utf-8")
+          old = "var exePath:String = Sys.getCwd().replace('\\\\', '/');"
+          new = """#if sys
+          \t\t\tvar exePath:String = Sys.getCwd().replace('\\\\', '/');
+          #else
+          \t\t\tvar exePath:String = "";
+          #end"""
+          if old not in s:
+              raise SystemExit("No se encontró Sys.getCwd en PreloadListSubState.")
+          p.write_text(s.replace(old, new, 1), encoding="utf-8")
+
+          p = Path("source/states/editors/content/FileDialogHandler.hx")
+          s = p.read_text(encoding="utf-8")
+          if "import haxe.io.Path;" not in s:
+              s = s.replace("import haxe.Exception;", "import haxe.Exception;\\nimport haxe.io.Path;", 1)
+          p.write_text(s, encoding="utf-8")
+
+          print("Capa HTML5 de File/FileSystem y guardas de plataforma aplicadas.")
+          PY
+
       - name: Descargar y extraer VS Missasinfonia V3
         shell: bash
         run: |

@@ -1196,7 +1196,7 @@ jobs:
 
               data = json.loads(stage_file.read_text(encoding="utf-8-sig"))
               data["objects"] = objects
-              rendered = json.dumps(data, ensure_ascii=False, indent=2) + "\\n"
+              rendered = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
               stage_file.write_text(rendered, encoding="utf-8")
               lower_alias = stages_root / (stage_name.lower() + ".json")
               if lower_alias != stage_file:

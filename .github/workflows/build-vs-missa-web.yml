@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/build-vs-missa-web.yml"
       - "webport/**"
+      - "assets/shared/images/noteSkins/NOTE_assets.png"
+      - "assets/shared/images/noteSkins/NOTE_assets.xml"
 
 permissions:
   contents: read
@@ -42,6 +44,8 @@ jobs:
           path: webport-config
           sparse-checkout: |
             webport
+            assets/shared/images/noteSkins/NOTE_assets.png
+            assets/shared/images/noteSkins/NOTE_assets.xml
 
       - name: Asegurar classpath de HScript sin activar scripts en HTML5
         shell: bash
@@ -405,6 +409,18 @@ jobs:
           if [[ -d "$MOD_ROOT/fonts" ]]; then
             cp -a "$MOD_ROOT/fonts"/. assets/fonts/
           fi
+
+          # Sobrescribir el atlas original con la versión 1024x2048 del repositorio.
+          NOTE_SOURCE="webport-config/assets/shared/images/noteSkins"
+          NOTE_TARGET="assets/shared/images/noteSkins"
+          test -s "$NOTE_SOURCE/NOTE_assets.png"
+          test -s "$NOTE_SOURCE/NOTE_assets.xml"
+          mkdir -p "$NOTE_TARGET"
+          cp "$NOTE_SOURCE/NOTE_assets.png" "$NOTE_TARGET/NOTE_assets.png"
+          cp "$NOTE_SOURCE/NOTE_assets.xml" "$NOTE_TARGET/NOTE_assets.xml"
+          echo "Atlas de notas personalizado integrado:"
+          file "$NOTE_TARGET/NOTE_assets.png"
+          grep -c '<SubTexture ' "$NOTE_TARGET/NOTE_assets.xml"
 
           # Regenerar la lista desde cero: el weekList original puede no terminar
           # en salto de línea y unir "weekend1" con "MSweek1".

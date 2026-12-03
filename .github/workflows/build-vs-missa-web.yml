@@ -334,7 +334,10 @@ jobs:
           expected_pngs = {
               "barrio.png", "fondo_billy.png", "fondomago.png",
               "fondo1.png", "fondo2.png", "jpg.png",
-              "nightmareroom.png"
+              "nightmareroom.png",
+              "cocina fondo.png", "cocina barra.png", "cocina ventana.png",
+              "habitacion.png", "habitaciondado.png", "habitacionneondado.png",
+              "coolhealt.png", "healtbar.png"
           }
           print("=== DIAGNÓSTICO DE FONDOS V3 ===")
           print("MOD_ROOT:", root)
@@ -352,7 +355,7 @@ jobs:
                   print("LOOSE_BG_PNG:", p.relative_to(root))
 
           # Referencias declaradas por weeks y por código/datos del mod.
-          search_terms = expected_dirs | {x[:-4] for x in expected_pngs}
+          search_terms = expected_dirs | {x[:-4] for x in expected_pngs} | {"coolhealt", "healtbar", "healthbar"}
           suffixes = {".json", ".lua", ".hx", ".xml", ".txt"}
           for p in root.rglob("*"):
               if not p.is_file() or p.suffix.lower() not in suffixes:

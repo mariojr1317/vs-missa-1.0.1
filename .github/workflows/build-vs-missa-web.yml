@@ -1495,8 +1495,7 @@ jobs:
           haxelib install tjson 1.4.0 --quiet
           haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c072720e0d1236b94afe68e3e
           haxelib run lime setup -y
-
-            - name: Compilar juego para navegador
+                - name: Compilar juego para navegador
         shell: bash
         run: |
           set -euo pipefail

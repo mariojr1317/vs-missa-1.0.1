@@ -677,6 +677,22 @@ jobs:
               raise SystemExit("No se pudo habilitar VIDEOS_ALLOWED para HTML5.")
           project.write_text(xml, encoding="utf-8")
 
+          # VIDEOS_ALLOWED también está activado para HTML5 para usar el reproductor del navegador.
+          # La inicialización de hxvlc, sin embargo, es exclusiva de escritorio.
+          main_file = Path("source/Main.hx")
+          main_source = main_file.read_text(encoding="utf-8")
+          nl, tab = chr(10), chr(9)
+          native_video_init = "#if VIDEOS_ALLOWED" + nl + tab * 2 + "hxvlc.util.Handle.init("
+          browser_safe_video_init = "#if (VIDEOS_ALLOWED && !html5)" + nl + tab * 2 + "hxvlc.util.Handle.init("
+          if native_video_init in main_source:
+              main_source = main_source.replace(native_video_init, browser_safe_video_init, 1)
+              main_file.write_text(main_source, encoding="utf-8")
+              print("Inicialización hxvlc limitada a escritorio; HTML5 conserva el reproductor del navegador.")
+          elif browser_safe_video_init in main_source:
+              print("La inicialización hxvlc ya está limitada a escritorio.")
+          else:
+              raise SystemExit("No se encontró el bloque original de inicialización hxvlc en Main.hx.")
+
           play_state = Path("source/states/PlayState.hx")
           source = play_state.read_text(encoding="utf-8")
           if "html5IntroVideoHandled" not in source:

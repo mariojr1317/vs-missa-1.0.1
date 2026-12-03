@@ -333,10 +333,12 @@ jobs:
           mkdir -p assets/shared/weeks
           WEEK_LIST="assets/shared/weeks/weekList.txt"
           : > "$WEEK_LIST"
-          while IFS= read -r week; do
-            [[ -n "$week" ]] || continue
-            printf '%s\\n' "$week" >> "$WEEK_LIST"
-          done < <(find "$MOD_ROOT/weeks" -maxdepth 1 -type f -iname '*.json' -printf '%f\\n' | sed 's/\\.json$//' | sort -V)
+          for week_json in "$MOD_ROOT"/weeks/*.json; do
+            [[ -f "$week_json" ]] || continue
+            week="${week_json##*/}"
+            week="${week%.json}"
+            printf '%s\n' "$week" >> "$WEEK_LIST"
+          done
 
           # Validar las semanas principales del mod antes de compilar.
           for required_week in MSweek1 MSweek2 MSweek3; do

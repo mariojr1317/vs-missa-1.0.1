@@ -194,13 +194,13 @@ jobs:
               if p.name == "Option.hx":
                   continue
               s = p.read_text(encoding="utf-8")
-              s = re.sub(r"(?<![A-Za-z0-9_.])Option\\b", "options.Option", s)
+              s = s.replace(":Option", ":options.Option")
               p.write_text(s, encoding="utf-8")
 
           # Platform-specific memory and working-directory APIs.
           p = Path("source/debug/FPSCounter.hx")
           s = p.read_text(encoding="utf-8")
-          old = "inline function get_memoryMegas():Float\\n\\t\\treturn cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);"
+          old = "inline function get_memoryMegas():Float" + chr(10) + chr(9) * 2 + "return cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);"
           new = """inline function get_memoryMegas():Float {
           #if cpp
           \treturn cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);

@@ -18,9 +18,16 @@ class WebStageEvents
 
         // MissalaGG: the original Goodfun/Grape_soda Lua scripts switch
         // between the normal room and its neon duplicate at these exact steps.
-        if (stage == "MissalaGG" && (song == "goodfun" || song == "grape_soda" || song == "grape-soda"))
+        if (stage == "MissalaGG")
         {
-            if (step == 512 || step == 1552 || step == 568 || step == 1704)
+            var isGoodfun:Bool = song == "goodfun";
+            var isGrape:Bool = song == "grape_soda" || song == "grape-soda";
+            var turnNeonOn:Bool = (isGoodfun && (step == 512 || step == 1552))
+                || (isGrape && (step == 568 || step == 1704));
+            var turnNeonOff:Bool = (isGoodfun && (step == 896 || step == 2048))
+                || (isGrape && (step == 824 || step == 2472));
+
+            if (turnNeonOn)
             {
                 setAlpha(state, "fondo", 0);
                 setAlpha(state, "alf", 0);
@@ -31,7 +38,7 @@ class WebStageEvents
                 setAlpha(state, "tableta2", 1);
                 setAlpha(state, "tele2", 1);
             }
-            else if (step == 896 || step == 2048 || step == 824 || step == 2472)
+            else if (turnNeonOff)
             {
                 setAlpha(state, "fondo", 1);
                 setAlpha(state, "alf", 1);
@@ -41,6 +48,22 @@ class WebStageEvents
                 setAlpha(state, "alf2", 0);
                 setAlpha(state, "tableta2", 0);
                 setAlpha(state, "tele2", 0);
+            }
+            // Grape_soda hides the normal room again immediately after its
+            // 824-step transition; at 1704 it deliberately brings it back.
+            if (isGrape && step == 824)
+            {
+                setAlpha(state, "fondo", 0);
+                setAlpha(state, "alf", 0);
+                setAlpha(state, "tableta", 0);
+                setAlpha(state, "tele", 0);
+            }
+            if (isGrape && step == 1704)
+            {
+                setAlpha(state, "fondo", 1);
+                setAlpha(state, "alf", 1);
+                setAlpha(state, "tableta", 1);
+                setAlpha(state, "tele", 1);
             }
         }
 

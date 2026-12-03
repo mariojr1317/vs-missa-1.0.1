@@ -1,7 +1,7 @@
 {
   "format": "PsychEngine StageData objects",
   "version": 1,
-  "source_note": "Reverse-engineered from the original VS Missasinfonia V3 stage Lua scripts. Arrays are ordered back-to-front and use the StageData.addObjectsToState JSON schema supported by Psych Engine HTML5.",
+  "source_note": "Reverse-engineered from original VS Missasinfonia V3 stage Lua scripts. Objects are back-to-front; front=true marks addLuaSprite(..., true) foreground overlays. Character groups are inserted by the HTML5 build between background and foreground objects.",
   "stages": {
     "Kirby": [
       {
@@ -629,7 +629,8 @@
         "filters": 3,
         "antialiasing": false,
         "flipX": false,
-        "flipY": false
+        "flipY": false,
+        "front": true
       },
       {
         "type": "square",
@@ -650,7 +651,8 @@
         "filters": 3,
         "antialiasing": false,
         "flipX": false,
-        "flipY": false
+        "flipY": false,
+        "front": true
       },
       {
         "type": "sprite",
@@ -759,7 +761,8 @@
         "filters": 3,
         "antialiasing": false,
         "flipX": false,
-        "flipY": false
+        "flipY": false,
+        "front": true
       },
       {
         "type": "square",
@@ -780,7 +783,8 @@
         "filters": 3,
         "antialiasing": false,
         "flipX": false,
-        "flipY": false
+        "flipY": false,
+        "front": true
       }
     ],
     "IGNTRoom": [
@@ -921,7 +925,8 @@
         "filters": 3,
         "antialiasing": false,
         "flipX": false,
-        "flipY": false
+        "flipY": false,
+        "front": true
       }
     ],
     "JPG": [

@@ -504,7 +504,7 @@ jobs:
           print(f"Validación HTML5 correcta: {checked} canciones con chart e instrumental.")
           PY
 
-      - name: Registrar semanas directamente para HTML5
+      - name: Registrar semanas y JSON dentro del código HTML5
         shell: bash
         run: |
           set -euo pipefail
@@ -522,15 +522,22 @@ jobs:
               name = line.strip()
               if name and (weeks_root / f"{name}.json").is_file() and name not in week_names:
                   week_names.append(name)
-
           if not week_names:
               raise SystemExit("El registro HTML5 no encontró ningún JSON de semana")
 
           names_haxe = json.dumps(week_names, ensure_ascii=False)
+          entries = []
+          for name in week_names:
+              raw = (weeks_root / f"{name}.json").read_text(encoding="utf-8-sig")
+              entries.append("        " + json.dumps(name, ensure_ascii=False) + " => " + json.dumps(raw, ensure_ascii=False))
+
           registry = (
               "package backend;\n\n"
               "class WebWeekRegistry {\n"
               "    public static var names:Array<String> = " + names_haxe + ";\n"
+              "    public static var jsonByName:Map<String, String> = [\n"
+              + ",\n".join(entries) +
+              "\n    ];\n"
               "}\n"
           )
           Path("source/backend/WebWeekRegistry.hx").write_text(registry, encoding="utf-8")
@@ -558,16 +565,10 @@ jobs:
           \t\tweeksLoaded.clear();
           \t\tfor (weekName in WebWeekRegistry.names)
           \t\t{
-          \t\t\tvar path:String = Paths.getSharedPath('weeks/' + weekName + '.json');
-          \t\t\tvar rawJson:String = null;
-          \t\t\ttry { rawJson = OpenFlAssets.getText(path); } catch (e:Dynamic) {}
+          \t\t\tvar rawJson:String = WebWeekRegistry.jsonByName.get(weekName);
           \t\t\tif (rawJson == null || rawJson.length == 0)
           \t\t\t{
-          \t\t\t\ttry { rawJson = Assets.getText(path); } catch (e:Dynamic) {}
-          \t\t\t}
-          \t\t\tif (rawJson == null || rawJson.length == 0)
-          \t\t\t{
-          \t\t\t\ttrace('HTML5: no se pudo leer la semana ' + weekName + ' en ' + path);
+          \t\t\t\ttrace('HTML5: JSON de semana vacío: ' + weekName);
           \t\t\t\tcontinue;
           \t\t\t}
           \t\t\ttry
@@ -598,8 +599,8 @@ jobs:
           source = source.replace(helper_anchor, helper + helper_anchor, 1)
           week_file.write_text(source, encoding="utf-8")
 
-          print("Registro HTML5 generado:", ", ".join(week_names))
-          print("WeekData ahora carga los JSON incluidos en el paquete sin depender del listado dinámico de Assets.")
+          print("Semanas embebidas en HTML5:", ", ".join(week_names))
+          print("JSON incluidos en WebWeekRegistry.hx:", len(entries))
           PY
 
       - name: Instalar Haxe

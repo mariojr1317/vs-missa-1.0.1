@@ -1,7 +1,7 @@
 {
   "format": "PsychEngine StageData objects",
   "version": 1,
-  "source_note": "Reverse-engineered from the original VS Missasinfonia V3 stage Lua scripts. Each array is ordered back-to-front and uses the StageData.addObjectsToState JSON schema supported by Psych Engine HTML5.",
+  "source_note": "Reverse-engineered from the original VS Missasinfonia V3 stage Lua scripts. Arrays are ordered back-to-front and use the StageData.addObjectsToState JSON schema supported by Psych Engine HTML5.",
   "stages": {
     "Kirby": [
       {
@@ -212,12 +212,12 @@
         "y": -250,
         "scale": [
           0.9,
-          [
-            1,
-            1
-          ]
+          0.9
         ],
-        "scroll": 1,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -234,12 +234,12 @@
         "y": 450,
         "scale": [
           0.8,
-          [
-            1,
-            1
-          ]
+          0.8
         ],
-        "scroll": 1,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -256,12 +256,12 @@
         "y": 40,
         "scale": [
           0.75,
-          [
-            1,
-            1
-          ]
+          0.75
         ],
-        "scroll": 1,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -278,12 +278,12 @@
         "y": -200,
         "scale": [
           0.9,
-          [
-            1,
-            1
-          ]
+          0.9
         ],
-        "scroll": 1,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -302,12 +302,12 @@
         "y": -250,
         "scale": [
           0.9,
-          [
-            1,
-            1
-          ]
+          0.9
         ],
-        "scroll": 0,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -324,12 +324,12 @@
         "y": 450,
         "scale": [
           0.8,
-          [
-            1,
-            1
-          ]
+          0.8
         ],
-        "scroll": 0,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -346,12 +346,12 @@
         "y": 30,
         "scale": [
           0.75,
-          [
-            1,
-            1
-          ]
+          0.75
         ],
-        "scroll": 0,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -368,12 +368,12 @@
         "y": -200,
         "scale": [
           0.9,
-          [
-            1,
-            1
-          ]
+          0.9
         ],
-        "scroll": 0,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",
@@ -1001,12 +1001,12 @@
         "y": 200,
         "scale": [
           0.9,
-          [
-            1,
-            1
-          ]
+          0.9
         ],
-        "scroll": 1,
+        "scroll": [
+          1,
+          1
+        ],
         "alpha": 0,
         "angle": 0,
         "color": "FFFFFF",

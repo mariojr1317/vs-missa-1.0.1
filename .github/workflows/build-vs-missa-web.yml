@@ -3,7 +3,7 @@ name: Build VS Missasinfonia V3 WebPort (primera version)
 on:
   workflow_dispatch:
   push:
-    branches: ["main", "repair/html5-media-assets"]
+    branches: ["main", "repair/html5-media-assets", "repair/week-background-pngs"]
     paths:
       - ".github/workflows/build-vs-missa-web.yml"
 
@@ -358,6 +358,21 @@ jobs:
               cp -a "$MOD_ROOT/$dir"/. "assets/shared/$dir"/
             fi
           done
+
+          # El paquete puede guardar los fondos de weeks en una carpeta BG'S
+          # separada de images/. Integrarla sin sustituir ni borrar los PNG existentes.
+          while IFS= read -r -d '' bg_dir; do
+            bg_name="${bg_dir##*/}"
+            bg_key="$(printf '%s' "$bg_name" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]')"
+            case "$bg_key" in
+              bg|bgs|background|backgrounds)
+                target="assets/shared/images/$bg_name"
+                mkdir -p "$target"
+                cp -an "$bg_dir"/. "$target"/
+                echo "Carpeta de fondos integrada: $bg_name ($(find "$target" -type f | wc -l) archivos)"
+                ;;
+            esac
+          done < <(find "$MOD_ROOT" -mindepth 1 -maxdepth 1 -type d -print0)
 
           # Los MP4 originales están en videos/, no en assets/shared.
           if [[ -d "$MOD_ROOT/videos" ]]; then

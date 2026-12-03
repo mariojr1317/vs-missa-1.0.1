@@ -1422,6 +1422,201 @@ jobs:
           print("Protección de carga de tipos de nota validada.")
           PY
 
+      - name: Rediseñar Main Menu con estilo Missasinfonia
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("source/states/MainMenuState.hx")
+          s = p.read_text(encoding="utf-8")
+
+          old_options = """	var optionShit:Array<String> = [
+		'story_mode',
+		'freeplay',
+		#if MODS_ALLOWED 'mods', #end
+		'credits'
+	];"""
+
+          new_options = """	var optionShit:Array<String> = [
+		'story_mode',
+		'freeplay',
+		'credits',
+		'options',
+		#if ACHIEVEMENTS_ALLOWED 'achievements' #end
+	];"""
+
+          if old_options in s:
+              s = s.replace(old_options, new_options, 1)
+          elif new_options not in s:
+              raise SystemExit("No se encontró el arreglo original de opciones del Main Menu.")
+
+          s = s.replace(
+              "var leftOption:String = #if ACHIEVEMENTS_ALLOWED 'achievements' #else null #end;\n\tvar rightOption:String = 'options';",
+              "var leftOption:String = null;\n\tvar rightOption:String = null;",
+              1
+          )
+
+          old_bg = """		var yScroll:Float = 0.25;
+		var bg:FlxSprite = new FlxSprite(-80).loadGraphic(Paths.image('menuBG'));
+		bg.antialiasing = ClientPrefs.data.antialiasing;
+		bg.scrollFactor.set(0, yScroll);
+		bg.setGraphicSize(Std.int(bg.width * 1.175));
+		bg.updateHitbox();
+		bg.screenCenter();
+		add(bg);"""
+
+          new_bg = """		// Fondo gráfico original del WebPort: azul, puntos y división diagonal.
+		var bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF1647C8);
+		bg.scrollFactor.set();
+		add(bg);
+
+		var rightPanel:FlxSprite = new FlxSprite(690, 0).makeGraphic(590, FlxG.height, 0xFF315FE0);
+		rightPanel.scrollFactor.set();
+		add(rightPanel);
+
+		// Patrón de puntos en ambos lados.
+		for (i in 0...76)
+		{
+			var dot:FlxSprite = new FlxSprite((i * 83) % 1280, 28 + ((i * 59) % 650));
+			dot.makeGraphic(13, 13, 0x557FC7FF);
+			dot.scrollFactor.set();
+			add(dot);
+		}
+
+		// Franja diagonal blanca que separa el menú del arte principal.
+		var divider:FlxSprite = new FlxSprite(620, -85).makeGraphic(76, 900, FlxColor.WHITE);
+		divider.angle = -9;
+		divider.scrollFactor.set();
+		add(divider);
+
+		// Identidad visual del mod en el panel derecho.
+		var logoShadow:FlxText = new FlxText(735, 150, 520, "MISSA", 112);
+		logoShadow.setFormat(Paths.font("vcr.ttf"), 112, FlxColor.BLACK, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		logoShadow.angle = -3;
+		logoShadow.scrollFactor.set();
+		add(logoShadow);
+
+		var logo:FlxText = new FlxText(720, 132, 520, "MISSA", 112);
+		logo.setFormat(Paths.font("vcr.ttf"), 112, 0xFF21E7F2, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		logo.angle = -3;
+		logo.scrollFactor.set();
+		add(logo);
+
+		var subtitle:FlxText = new FlxText(760, 275, 430, "SIN FONÍA", 52);
+		subtitle.setFormat(Paths.font("vcr.ttf"), 52, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		subtitle.angle = -3;
+		subtitle.scrollFactor.set();
+		add(subtitle);
+
+		var tagline:FlxText = new FlxText(755, 390, 450, "NUEVOS VIDEOS\nNUEVA MÚSICA\nNUEVOS RETOS", 30);
+		tagline.setFormat(Paths.font("vcr.ttf"), 30, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		tagline.scrollFactor.set();
+		add(tagline);"""
+
+          if old_bg in s:
+              s = s.replace(old_bg, new_bg, 1)
+          elif "Fondo gráfico original del WebPort" not in s:
+              raise SystemExit("No se encontró el fondo original para reemplazarlo.")
+
+          old_magenta = """		magenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
+		magenta.antialiasing = ClientPrefs.data.antialiasing;
+		magenta.scrollFactor.set(0, yScroll);
+		magenta.setGraphicSize(Std.int(magenta.width * 1.175));
+		magenta.updateHitbox();
+		magenta.screenCenter();
+		magenta.visible = false;
+		magenta.color = 0xFFfd719b;
+		add(magenta);"""
+          new_magenta = """		magenta = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0x44FFFFFF);
+		magenta.scrollFactor.set();
+		magenta.visible = false;
+		add(magenta);"""
+          if old_magenta in s:
+              s = s.replace(old_magenta, new_magenta, 1)
+          elif "magenta = new FlxSprite().makeGraphic" not in s:
+              raise SystemExit("No se encontró el fondo de confirmación original.")
+
+          old_loop = """		for (num => option in optionShit)
+		{
+			var item:FlxSprite = createMenuItem(option, 0, (num * 140) + 90);
+			item.y += (4 - optionShit.length) * 70; // Offsets for when you have anything other than 4 items
+			item.screenCenter(X);
+		}"""
+          new_loop = """		for (num => option in optionShit)
+		{
+			var item:FlxSprite = createMenuItem(option, 48, 78 + (num * 112));
+			item.x = 48;
+		}"""
+          if old_loop in s:
+              s = s.replace(old_loop, new_loop, 1)
+          elif "78 + (num * 112)" not in s:
+              raise SystemExit("No se encontró el bucle de creación de opciones.")
+
+          start = s.index("\tfunction createMenuItem(")
+          end = s.index("\n\tvar selectedSomethin:Bool", start)
+          new_creator = """	function createMenuItem(name:String, x:Float, y:Float):FlxSprite
+	{
+		var label:String = switch (name)
+		{
+			case 'story_mode': 'STORY MODE';
+			case 'freeplay': 'FREEPLAY';
+			case 'credits': 'CREDITS';
+			case 'options': 'CONF.';
+			case 'achievements': "TROPHY'S";
+			default: name.toUpperCase();
+		};
+		var menuItem:FlxText = new FlxText(x, y, 545, label, 54);
+		menuItem.setFormat(Paths.font("vcr.ttf"), 54, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		menuItem.borderSize = 4;
+		menuItem.antialiasing = ClientPrefs.data.antialiasing;
+		menuItem.scrollFactor.set();
+		menuItems.add(menuItem);
+		return menuItem;
+	}
+"""
+          s = s[:start] + new_creator + s[end:]
+
+          start = s.index("\tfunction changeItem(")
+          end = s.rindex("\n}")
+          new_change = """	function changeItem(change:Int = 0)
+	{
+		if(change != 0) curColumn = CENTER;
+		curSelected = FlxMath.wrap(curSelected + change, 0, optionShit.length - 1);
+		FlxG.sound.play(Paths.sound('scrollMenu'));
+
+		for (i in 0...menuItems.members.length)
+		{
+			var item = menuItems.members[i];
+			var selected = (i == curSelected && curColumn == CENTER);
+			item.scale.set(selected ? 1.08 : 1.0, selected ? 1.08 : 1.0);
+			item.alpha = selected ? 1.0 : 0.78;
+			item.color = selected ? 0xFF21E7F2 : FlxColor.WHITE;
+			item.updateHitbox();
+		}
+
+		var selectedItem:FlxSprite;
+		switch(curColumn)
+		{
+			case CENTER: selectedItem = menuItems.members[curSelected];
+			case LEFT: selectedItem = leftItem;
+			case RIGHT: selectedItem = rightItem;
+		}
+		if (selectedItem != null)
+			camFollow.y = selectedItem.getGraphicMidpoint().y;
+	}
+"""
+          s = s[:start] + new_change + s[end:]
+
+          # Los cinco botones ocupan la columna izquierda; evitamos que la cámara los desplace.
+          if "FlxG.camera.follow(camFollow, null, 0.15);" in s:
+              s = s.replace("FlxG.camera.follow(camFollow, null, 0.15);", "FlxG.camera.follow(camFollow, null, 0.15);\n\t\tFlxG.camera.scroll.set();", 1)
+
+          p.write_text(s, encoding="utf-8")
+          print("MainMenuState: estilo azul Missasinfonia y cinco opciones integrados.")
+          PY
+
       - name: Instalar Haxe
         uses: krdlab/setup-haxe@v1
         with:

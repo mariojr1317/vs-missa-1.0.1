@@ -408,6 +408,18 @@ jobs:
 
           data_root = Path("assets/shared/data")
           songs_root = Path("assets/songs")
+          menu_chars_root = Path("assets/shared/images/menucharacters")
+
+          # MenuCharacter busca el JSON usando exactamente el identificador de
+          # weekCharacters (por ejemplo "disco.json"). En web la ruta distingue
+          # mayúsculas, así que normalizamos los nombres de estos JSON.
+          if menu_chars_root.exists():
+              for path in list(menu_chars_root.glob("*.json")):
+                  target = path.with_name(path.name.lower())
+                  if target != path:
+                      if target.exists():
+                          raise SystemExit(f"Colisión de personaje de menú: {path} -> {target}")
+                      path.rename(target)
 
           # Los nombres de las rutas de los charts se consultan normalizados
           # por Paths.formatToSongPath(). El empaquetado web distingue mayúsculas.

@@ -587,7 +587,7 @@ jobs:
           # Voices.ogg para esas canciones. Evitar cargar un audio inexistente.
           def song_slug(value: str) -> str:
               value = re.sub(r"[~&;:<>#\\s]", "-", value)
-              value = re.sub(r"[.,'\\"%?!]", "", value)
+              value = re.sub(r"""[.,'"%?!]""", "", value)
               return value.strip().lower()
 
           repaired_vocals = []
@@ -714,7 +714,7 @@ jobs:
               function addStatic(image:String, x:Float, y:Float, scale:Float = 1,
                   scrollX:Float = 1, scrollY:Float = 1):BGSprite
               {
-                  var sprite = new BGSprite(image, x, y, scrollX, scrollY);
+                  var sprite = new BGSprite(image.toLowerCase(), x, y, scrollX, scrollY);
                   if(scale != 1)
                   {
                       sprite.setGraphicSize(Std.int(sprite.width * scale));
@@ -727,7 +727,7 @@ jobs:
               function addAnimated(image:String, x:Float, y:Float, prefix:String,
                   scale:Float = 1):BGSprite
               {
-                  var sprite = new BGSprite(image, x, y, 1, 1, [prefix], true);
+                  var sprite = new BGSprite(image.toLowerCase(), x, y, 1, 1, [prefix], true);
                   if(scale != 1)
                   {
                       sprite.setGraphicSize(Std.int(sprite.width * scale));
@@ -801,7 +801,7 @@ jobs:
                       case "aqui_estoy":
                           addStatic("fondo1", -200, -100, 1, 0.9, 0.9);
 
-                      case "fondoMago".toLowerCase():
+                      case "fondomago":
                           addStatic("FondoMago", -550, -290, 1.1);
 
                       case "inicio 1":

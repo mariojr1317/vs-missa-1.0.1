@@ -544,7 +544,7 @@ jobs:
           ]
           missing_title = [str(p) for p in required_title_assets if not p.is_file()]
           if missing_title:
-              raise SystemExit("Faltan recursos esenciales del título:\\n" + "\\n".join(missing_title))
+              raise SystemExit("Faltan recursos esenciales del título:\\n" + "\n".join(missing_title))
           print("Recursos de arranque del título: OK")
 
           # Validar todas las canciones del mod: chart por defecto + instrumental.
@@ -1200,8 +1200,8 @@ jobs:
           from pathlib import Path
           p = Path("source/states/PlayState.hx")
           source = p.read_text(encoding="utf-8")
-          marker = "\\t\\tcallOnScripts('onStepHit');"
-          call = marker + "\\n#if html5\\n\\t\\tbackend.WebStageEvents.onStepHit(this, curStep);\\n#end"
+          marker = "\t\tcallOnScripts('onStepHit');"
+          call = marker + "\n#if html5\n\t\tbackend.WebStageEvents.onStepHit(this, curStep);\n#end"
           if "backend.WebStageEvents.onStepHit(this, curStep);" not in source:
               if marker not in source:
                   raise SystemExit("No se encontró el punto de entrada de stepHit() en PlayState.")

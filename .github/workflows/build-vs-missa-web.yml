@@ -397,6 +397,88 @@ jobs:
           print(f"Conversión validada: {len(ogg_files)} archivos.")
           PY
 
+      - name: Normalizar rutas de canciones y charts para HTML5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import shutil
+
+          data_root = Path("assets/shared/data")
+          songs_root = Path("assets/songs")
+
+          # Los nombres de las rutas de los charts se consultan normalizados
+          # por Paths.formatToSongPath(). El empaquetado web distingue mayúsculas.
+          entries = sorted(data_root.rglob("*"), key=lambda p: len(p.parts), reverse=True)
+          for path in entries:
+              target = path.with_name(path.name.lower())
+              if target != path:
+                  if target.exists():
+                      raise SystemExit(f"Colisión al normalizar el chart: {path} -> {target}")
+                  path.rename(target)
+
+          # Normalizar solo las carpetas de canciones; los archivos Inst/Voices
+          # mantienen la capitalización que espera Paths.inst()/Paths.voices().
+          for folder in list(songs_root.iterdir()):
+              if folder.is_dir():
+                  target = folder.with_name(folder.name.lower())
+                  if target != folder:
+                      if target.exists():
+                          raise SystemExit(f"Colisión de carpeta de canción: {folder} -> {target}")
+                      folder.rename(target)
+
+          for folder in songs_root.iterdir():
+              if not folder.is_dir():
+                  continue
+              for audio in list(folder.iterdir()):
+                  low = audio.name.lower()
+                  if low in ("inst.mp3", "voices.mp3"):
+                      target_name = "Inst.mp3" if low == "inst.mp3" else "Voices.mp3"
+                      target = audio.with_name(target_name)
+                      if target != audio:
+                          if target.exists():
+                              raise SystemExit(f"Colisión de audio: {audio} -> {target}")
+                          audio.rename(target)
+
+          # Algunos temas solo traen chart -hard. Crear una copia sin sufijo
+          # para que la dificultad inicial pueda abrirlos en el menú Freeplay.
+          aliases = []
+          for folder in data_root.iterdir():
+              if not folder.is_dir():
+                  continue
+              base = folder / f"{folder.name}.json"
+              hard = folder / f"{folder.name}-hard.json"
+              if not base.exists() and hard.exists():
+                  shutil.copy2(hard, base)
+                  aliases.append(str(base))
+          print("Charts de dificultad hard usados como fallback:", aliases or "ninguno")
+
+          # Validar todas las canciones del mod: chart por defecto + instrumental.
+          weeks_root = Path("assets/shared/weeks")
+          checked = 0
+          missing = []
+          for week_file in sorted(weeks_root.glob("MSweek*.json")) + [weeks_root / "weekE.json"]:
+              if not week_file.exists():
+                  continue
+              week = json.loads(week_file.read_text(encoding="utf-8"))
+              for song_row in week.get("songs", []):
+                  if not song_row:
+                      continue
+                  song = str(song_row[0]).lower()
+                  chart = data_root / song / f"{song}.json"
+                  instrumental = songs_root / song / "Inst.mp3"
+                  if not chart.is_file():
+                      missing.append(f"chart: {chart}")
+                  if not instrumental.is_file():
+                      missing.append(f"instrumental: {instrumental}")
+                  checked += 1
+          if missing:
+              raise SystemExit("Faltan recursos de canciones:\n" + "\n".join(missing))
+          print(f"Validación HTML5 correcta: {checked} canciones con chart e instrumental.")
+          PY
+
       - name: Instalar Haxe
         uses: krdlab/setup-haxe@v1
         with:

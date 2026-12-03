@@ -397,7 +397,7 @@ jobs:
           print(f"Conversión validada: {len(ogg_files)} archivos.")
           PY
 
-      - name: Normalizar rutas de canciones y charts para HTML5
+      - name: Normalizar rutas HTML5 sin perder mayúsculas originales
         shell: bash
         run: |
           set -euo pipefail
@@ -410,52 +410,47 @@ jobs:
           songs_root = Path("assets/songs")
           menu_chars_root = Path("assets/shared/images/menucharacters")
 
-          # MenuCharacter busca el JSON usando exactamente el identificador de
-          # weekCharacters (por ejemplo "disco.json"). En web la ruta distingue
-          # mayúsculas, así que normalizamos los nombres de estos JSON.
+          def copy_alias(source: Path, target: Path) -> None:
+              if target == source or target.exists():
+                  return
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, target)
+
+          # El motor consulta las rutas de charts en minúsculas. Crear alias,
+          # pero conservar los nombres originales: TitleState necesita
+          # exactamente assets/shared/data/introText.txt.
+          for path in sorted(data_root.rglob("*"), key=lambda p: len(p.parts)):
+              if not path.is_file():
+                  continue
+              relative = path.relative_to(data_root)
+              lower_relative = Path(*(part.lower() for part in relative.parts))
+              copy_alias(path, data_root / lower_relative)
+
+          # MenuCharacter recibe nombres como "disco" desde weekCharacters.
+          # Conservar Disco.json y agregar disco.json para el acceso HTML5.
           if menu_chars_root.exists():
               for path in list(menu_chars_root.glob("*.json")):
-                  target = path.with_name(path.name.lower())
-                  if target != path:
-                      if target.exists():
-                          raise SystemExit(f"Colisión de personaje de menú: {path} -> {target}")
-                      path.rename(target)
+                  copy_alias(path, path.with_name(path.name.lower()))
 
-          # Los nombres de las rutas de los charts se consultan normalizados
-          # por Paths.formatToSongPath(). El empaquetado web distingue mayúsculas.
-          entries = sorted(data_root.rglob("*"), key=lambda p: len(p.parts), reverse=True)
-          for path in entries:
-              target = path.with_name(path.name.lower())
-              if target != path:
-                  if target.exists():
-                      raise SystemExit(f"Colisión al normalizar el chart: {path} -> {target}")
-                  path.rename(target)
-
-          # Normalizar solo las carpetas de canciones; los archivos Inst/Voices
-          # mantienen la capitalización que espera Paths.inst()/Paths.voices().
-          for folder in list(songs_root.iterdir()):
-              if folder.is_dir():
-                  target = folder.with_name(folder.name.lower())
-                  if target != folder:
-                      if target.exists():
-                          raise SystemExit(f"Colisión de carpeta de canción: {folder} -> {target}")
-                      folder.rename(target)
-
-          for folder in songs_root.iterdir():
-              if not folder.is_dir():
+          # Paths.inst()/voices() usa carpetas de canción minúsculas y espera
+          # archivos Inst.mp3 / Voices.mp3. Agregar alias sin borrar originales.
+          for source_folder in list(songs_root.iterdir()):
+              if not source_folder.is_dir():
                   continue
-              for audio in list(folder.iterdir()):
+              target_folder = songs_root / source_folder.name.lower()
+              for audio in source_folder.iterdir():
+                  if not audio.is_file():
+                      continue
                   low = audio.name.lower()
-                  if low in ("inst.mp3", "voices.mp3"):
-                      target_name = "Inst.mp3" if low == "inst.mp3" else "Voices.mp3"
-                      target = audio.with_name(target_name)
-                      if target != audio:
-                          if target.exists():
-                              raise SystemExit(f"Colisión de audio: {audio} -> {target}")
-                          audio.rename(target)
+                  if low == "inst.mp3":
+                      target_name = "Inst.mp3"
+                  elif low == "voices.mp3":
+                      target_name = "Voices.mp3"
+                  else:
+                      target_name = audio.name
+                  copy_alias(audio, target_folder / target_name)
 
-          # Algunos temas solo traen chart -hard. Crear una copia sin sufijo
-          # para que la dificultad inicial pueda abrirlos en el menú Freeplay.
+          # Algunos temas solo traen chart -hard: crear fallback sin sufijo.
           aliases = []
           for folder in data_root.iterdir():
               if not folder.is_dir():
@@ -465,7 +460,25 @@ jobs:
               if not base.exists() and hard.exists():
                   shutil.copy2(hard, base)
                   aliases.append(str(base))
-          print("Charts de dificultad hard usados como fallback:", aliases or "ninguno")
+          print("Charts hard usados como fallback:", aliases or "ninguno")
+
+          # Validación de recursos críticos del título; una falta en introText
+          # provoca que la pantalla inicial no llegue a dibujarse.
+          required_title_assets = [
+              data_root / "introText.txt",
+              Path("assets/shared/images/gfDanceTitle.json"),
+              Path("assets/shared/images/gfDanceTitle.png"),
+              Path("assets/shared/images/gfDanceTitle.xml"),
+              Path("assets/shared/images/logoBumpin.png"),
+              Path("assets/shared/images/logoBumpin.xml"),
+              Path("assets/shared/images/titleEnter.png"),
+              Path("assets/shared/images/titleEnter.xml"),
+              Path("assets/shared/music/freakyMenu.mp3"),
+          ]
+          missing_title = [str(p) for p in required_title_assets if not p.is_file()]
+          if missing_title:
+              raise SystemExit("Faltan recursos esenciales del título:\\n" + "\\n".join(missing_title))
+          print("Recursos de arranque del título: OK")
 
           # Validar todas las canciones del mod: chart por defecto + instrumental.
           weeks_root = Path("assets/shared/weeks")
@@ -487,7 +500,7 @@ jobs:
                       missing.append(f"instrumental: {instrumental}")
                   checked += 1
           if missing:
-              raise SystemExit("Faltan recursos de canciones:\n" + "\n".join(missing))
+              raise SystemExit("Faltan recursos de canciones:\\n" + "\\n".join(missing))
           print(f"Validación HTML5 correcta: {checked} canciones con chart e instrumental.")
           PY
 

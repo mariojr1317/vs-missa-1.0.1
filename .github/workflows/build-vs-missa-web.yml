@@ -677,6 +677,8 @@ jobs:
               raise SystemExit("No se pudo habilitar VIDEOS_ALLOWED para HTML5.")
           project.write_text(xml, encoding="utf-8")
 
+          play_state = Path("source/states/PlayState.hx")
+          source = play_state.read_text(encoding="utf-8")
           if "html5IntroVideoHandled" not in source:
               marker = "public static var seenCutscene:Bool = false;"
               if marker not in source:

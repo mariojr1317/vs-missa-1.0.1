@@ -328,14 +328,25 @@ jobs:
             cp -a "$MOD_ROOT/fonts"/. assets/fonts/
           fi
 
-          # El menú Story Mode lee la lista de semanas desde shared/weeks.
+          # Regenerar la lista desde cero: el weekList original puede no terminar
+          # en salto de línea y unir "weekend1" con "MSweek1".
           mkdir -p assets/shared/weeks
           WEEK_LIST="assets/shared/weeks/weekList.txt"
-          touch "$WEEK_LIST"
+          : > "$WEEK_LIST"
           while IFS= read -r week; do
             [[ -n "$week" ]] || continue
-            grep -Fxq "$week" "$WEEK_LIST" || echo "$week" >> "$WEEK_LIST"
-          done < <(find "$MOD_ROOT/weeks" -maxdepth 1 -type f -iname '*.json' -printf '%f\n' | sed 's/\.json$//' | sort -V)
+            printf '%s\\n' "$week" >> "$WEEK_LIST"
+          done < <(find "$MOD_ROOT/weeks" -maxdepth 1 -type f -iname '*.json' -printf '%f\\n' | sed 's/\\.json$//' | sort -V)
+
+          # Validar las semanas principales del mod antes de compilar.
+          for required_week in MSweek1 MSweek2 MSweek3; do
+            grep -Fxq "$required_week" "$WEEK_LIST" || {
+              echo "::error::No se registró la semana $required_week"
+              exit 1
+            }
+          done
+          echo "Lista de semanas para el juego web:"
+          cat "$WEEK_LIST"
 
           # Guardar créditos/versión del paquete dentro del árbol integrado.
           cp "$MOD_ROOT/pack.json" assets/shared/pack-vs-missasinfonia.json 2>/dev/null || true

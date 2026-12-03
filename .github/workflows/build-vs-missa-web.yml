@@ -169,7 +169,7 @@ jobs:
           p = Path("source/debug/FPSCounter.hx")
           s = p.read_text(encoding="utf-8")
           s = s.replace(
-              "inline function get_memoryMegas():Float\n\t\treturn cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);",
+              "inline function get_memoryMegas():Float" + chr(10) + chr(9) * 2 + "return cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);",
               """inline function get_memoryMegas():Float {
           #if cpp
           \treturn cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);
@@ -189,12 +189,14 @@ jobs:
 
           p = Path("source/states/editors/content/PreloadListSubState.hx")
           s = p.read_text(encoding="utf-8")
-          old = "var exePath:String = Sys.getCwd().replace('\\\\', '/');"
-          new = """#if sys
-          \t\t\tvar exePath:String = Sys.getCwd().replace('\\\\', '/');
-          #else
-          \t\t\tvar exePath:String = "";
-          #end"""
+          nl, tab, slash = chr(10), chr(9), chr(92) * 2
+          old = "var exePath:String = Sys.getCwd().replace('" + slash + "', '/');"
+          new = (
+              "#if sys" + nl + tab * 3 +
+              "var exePath:String = Sys.getCwd().replace('" + slash + "', '/');" +
+              nl + "#else" + nl + tab * 3 + 'var exePath:String = "";' +
+              nl + "#end"
+          )
           if old not in s:
               raise SystemExit("No se encontró Sys.getCwd en PreloadListSubState.")
           p.write_text(s.replace(old, new, 1), encoding="utf-8")
@@ -202,7 +204,7 @@ jobs:
           p = Path("source/states/editors/content/FileDialogHandler.hx")
           s = p.read_text(encoding="utf-8")
           if "import haxe.io.Path;" not in s:
-              s = s.replace("import haxe.Exception;", "import haxe.Exception;\\nimport haxe.io.Path;", 1)
+              s = s.replace("import haxe.Exception;", "import haxe.Exception;" + chr(10) + "import haxe.io.Path;", 1)
           p.write_text(s, encoding="utf-8")
 
           print("Capa HTML5 de File/FileSystem y guardas de plataforma aplicadas.")

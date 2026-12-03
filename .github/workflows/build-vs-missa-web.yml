@@ -528,68 +528,68 @@ jobs:
 
           names_haxe = json.dumps(week_names, ensure_ascii=False)
           registry = (
-              "package backend;\\n\\n"
-              "class WebWeekRegistry {\\n"
-              "    public static var names:Array<String> = " + names_haxe + ";\\n"
-              "}\\n"
+              "package backend;\n\n"
+              "class WebWeekRegistry {\n"
+              "    public static var names:Array<String> = " + names_haxe + ";\n"
+              "}\n"
           )
           Path("source/backend/WebWeekRegistry.hx").write_text(registry, encoding="utf-8")
 
           week_file = Path("source/backend/WeekData.hx")
           source = week_file.read_text(encoding="utf-8")
-          old = "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\\n\\t{\\n\\t\\tweeksList = [];"
+          old = "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\n\t{\n\t\tweeksList = [];"
           new = (
-              "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\\n\\t{\\n"
-              "#if html5\\n"
-              "\\t\\treloadEmbeddedWeeks(isStoryMode);\\n"
-              "\\t\\treturn;\\n"
-              "#end\\n"
-              "\\t\\tweeksList = [];"
+              "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\n\t{\n"
+              "#if html5\n"
+              "\t\treloadEmbeddedWeeks(isStoryMode);\n"
+              "\t\treturn;\n"
+              "#end\n"
+              "\t\tweeksList = [];"
           )
           if old not in source:
               raise SystemExit("No se encontró WeekData.reloadWeekFiles() en la versión base esperada")
           source = source.replace(old, new, 1)
 
-          helper_anchor = "\\tprivate static function addWeek("
+          helper_anchor = "\tprivate static function addWeek("
           helper = """#if html5
-          \\tprivate static function reloadEmbeddedWeeks(isStoryMode:Null<Bool>):Void
-          \\t{
-          \\t\\tweeksList = [];
-          \\t\\tweeksLoaded.clear();
-          \\t\\tfor (weekName in WebWeekRegistry.names)
-          \\t\\t{
-          \\t\\t\\tvar path:String = Paths.getSharedPath('weeks/' + weekName + '.json');
-          \\t\\t\\tvar rawJson:String = null;
-          \\t\\t\\ttry { rawJson = OpenFlAssets.getText(path); } catch (e:Dynamic) {}
-          \\t\\t\\tif (rawJson == null || rawJson.length == 0)
-          \\t\\t\\t{
-          \\t\\t\\t\\ttry { rawJson = Assets.getText(path); } catch (e:Dynamic) {}
-          \\t\\t\\t}
-          \\t\\t\\tif (rawJson == null || rawJson.length == 0)
-          \\t\\t\\t{
-          \\t\\t\\t\\ttrace('HTML5: no se pudo leer la semana ' + weekName + ' en ' + path);
-          \\t\\t\\t\\tcontinue;
-          \\t\\t\\t}
-          \\t\\t\\ttry
-          \\t\\t\\t{
-          \\t\\t\\t\\tvar parsed:WeekFile = cast tjson.TJSON.parse(rawJson);
-          \\t\\t\\t\\tvar loaded:WeekData = new WeekData(parsed, weekName);
-          \\t\\t\\t\\tvar visible:Bool = isStoryMode == null
-          \\t\\t\\t\\t\\t|| (isStoryMode == true && loaded.hideStoryMode != true)
-          \\t\\t\\t\\t\\t|| (isStoryMode == false && loaded.hideFreeplay != true);
-          \\t\\t\\t\\tif (visible && loaded.songs != null && loaded.songs.length > 0)
-          \\t\\t\\t\\t{
-          \\t\\t\\t\\t\\tweeksLoaded.set(weekName, loaded);
-          \\t\\t\\t\\t\\tweeksList.push(weekName);
-          \\t\\t\\t\\t}
-          \\t\\t\\t}
-          \\t\\t\\tcatch (e:Dynamic)
-          \\t\\t\\t{
-          \\t\\t\\t\\ttrace('HTML5: error leyendo la semana ' + weekName + ': ' + e);
-          \\t\\t\\t}
-          \\t\\t}
-          \\t\\ttrace('HTML5: semanas cargadas = ' + weeksList.length + ' / ' + WebWeekRegistry.names.length);
-          \\t}
+          \tprivate static function reloadEmbeddedWeeks(isStoryMode:Null<Bool>):Void
+          \t{
+          \t\tweeksList = [];
+          \t\tweeksLoaded.clear();
+          \t\tfor (weekName in WebWeekRegistry.names)
+          \t\t{
+          \t\t\tvar path:String = Paths.getSharedPath('weeks/' + weekName + '.json');
+          \t\t\tvar rawJson:String = null;
+          \t\t\ttry { rawJson = OpenFlAssets.getText(path); } catch (e:Dynamic) {}
+          \t\t\tif (rawJson == null || rawJson.length == 0)
+          \t\t\t{
+          \t\t\t\ttry { rawJson = Assets.getText(path); } catch (e:Dynamic) {}
+          \t\t\t}
+          \t\t\tif (rawJson == null || rawJson.length == 0)
+          \t\t\t{
+          \t\t\t\ttrace('HTML5: no se pudo leer la semana ' + weekName + ' en ' + path);
+          \t\t\t\tcontinue;
+          \t\t\t}
+          \t\t\ttry
+          \t\t\t{
+          \t\t\t\tvar parsed:WeekFile = cast tjson.TJSON.parse(rawJson);
+          \t\t\t\tvar loaded:WeekData = new WeekData(parsed, weekName);
+          \t\t\t\tvar visible:Bool = isStoryMode == null
+          \t\t\t\t\t|| (isStoryMode == true && loaded.hideStoryMode != true)
+          \t\t\t\t\t|| (isStoryMode == false && loaded.hideFreeplay != true);
+          \t\t\t\tif (visible && loaded.songs != null && loaded.songs.length > 0)
+          \t\t\t\t{
+          \t\t\t\t\tweeksLoaded.set(weekName, loaded);
+          \t\t\t\t\tweeksList.push(weekName);
+          \t\t\t\t}
+          \t\t\t}
+          \t\t\tcatch (e:Dynamic)
+          \t\t\t{
+          \t\t\t\ttrace('HTML5: error leyendo la semana ' + weekName + ': ' + e);
+          \t\t\t}
+          \t\t}
+          \t\ttrace('HTML5: semanas cargadas = ' + weeksList.length + ' / ' + WebWeekRegistry.names.length);
+          \t}
           #end
 
           """

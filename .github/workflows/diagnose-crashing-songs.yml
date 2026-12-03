@@ -110,6 +110,25 @@ jobs:
                           events=chart_obj.get("events",[])
                           emit("CHART_FIELDS: "+", ".join(sorted(chart_obj.keys())))
                           emit("CHART_META: "+json.dumps({k:chart_obj.get(k) for k in ("song","bpm","stage","player1","player2","gfVersion","needsVoices","format","arrowSkin","splashSkin")},ensure_ascii=False))
+                          for field in ("player1","player2","gfVersion"):
+                              character=chart_obj.get(field)
+                              if not character: continue
+                              charfile=chars/f"{character}.json"
+                              if not charfile.is_file():
+                                  case_matches=[p.name for p in chars.glob("*.json") if p.stem.lower()==str(character).lower()] if chars.exists() else []
+                                  emit(f"CHARACTER_{field}: {character} | missing exact JSON; case-insensitive matches={case_matches}")
+                              else:
+                                  try:
+                                      cdata=json.loads(charfile.read_text(encoding="utf-8-sig"))
+                                      image_name=cdata.get("image","")
+                                      image_matches=[str(p.relative_to(mod)) for p in (mod/"images").rglob("*") if p.is_file() and p.stem.lower()==str(image_name).split(",")[0].lower() and p.suffix.lower() in (".png",".xml",".txt")] if (mod/"images").exists() else []
+                                      emit(f"CHARACTER_{field}: {character} | JSON_OK | image={image_name!r} | matching images={image_matches[:8]}")
+                                  except Exception as ce: emit(f"CHARACTER_{field}: {character} | JSON_ERROR {ce}")
+                          for field in ("arrowSkin","splashSkin"):
+                              skin=chart_obj.get(field)
+                              if skin and str(skin).strip():
+                                  matches=[str(p.relative_to(mod)) for p in (mod/"images").rglob("*") if p.is_file() and p.stem.lower()==str(skin).strip().lower() and p.suffix.lower() in (".png",".xml",".json")] if (mod/"images").exists() else []
+                                  emit(f"SKIN_{field}: {skin!r} | files={matches[:10]}")
                           emit(f"NOTES: {len(notes) if isinstance(notes,list) else 'tipo inválido'} secciones; EVENTS_IN_CHART: {len(events) if isinstance(events,list) else 'tipo inválido'}")
                           note_types=set(); bad_notes=0; note_count=0
                           for sec in notes if isinstance(notes,list) else []:
@@ -154,7 +173,9 @@ jobs:
                   else: emit("EVENTS_JSON: ausente")
 
                   audio=[]
-                  if audio_folder.exists():
+                  audio_matches=[p for p in songs.iterdir() if p.is_dir() and p.name.lower()==slug.lower()] if songs.exists() else []
+                  if audio_matches:
+                      audio_folder=audio_matches[0]
                       audio=sorted(p for p in audio_folder.iterdir() if p.is_file() and p.suffix.lower() in (".ogg",".mp3",".wav",".m4a"))
                   emit("AUDIO: "+(", ".join(f"{p.name} {p.stat().st_size}B" for p in audio) or "NO ENCONTRADO"))
                   emit("")

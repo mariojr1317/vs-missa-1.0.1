@@ -472,7 +472,7 @@ jobs:
             printf '%s\n' "$week" >> "$WEEK_LIST"
           done
 
-          # Validar las semanas principales del mod antes de compilar.
+          # Validar las semanas principales del mod antes de .
           for required_week in MSweek1 MSweek2 MSweek3; do
             grep -Fxq "$required_week" "$WEEK_LIST" || {
               echo "::error::No se registró la semana $required_week"

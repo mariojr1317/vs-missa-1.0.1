@@ -504,6 +504,104 @@ jobs:
           print(f"Validación HTML5 correcta: {checked} canciones con chart e instrumental.")
           PY
 
+      - name: Registrar semanas directamente para HTML5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+
+          weeks_root = Path("assets/shared/weeks")
+          list_file = weeks_root / "weekList.txt"
+          if not list_file.is_file():
+              raise SystemExit("No existe assets/shared/weeks/weekList.txt")
+
+          week_names = []
+          for line in list_file.read_text(encoding="utf-8-sig").splitlines():
+              name = line.strip()
+              if name and (weeks_root / f"{name}.json").is_file() and name not in week_names:
+                  week_names.append(name)
+
+          if not week_names:
+              raise SystemExit("El registro HTML5 no encontró ningún JSON de semana")
+
+          names_haxe = json.dumps(week_names, ensure_ascii=False)
+          registry = (
+              "package backend;\\n\\n"
+              "class WebWeekRegistry {\\n"
+              "    public static var names:Array<String> = " + names_haxe + ";\\n"
+              "}\\n"
+          )
+          Path("source/backend/WebWeekRegistry.hx").write_text(registry, encoding="utf-8")
+
+          week_file = Path("source/backend/WeekData.hx")
+          source = week_file.read_text(encoding="utf-8")
+          old = "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\\n\\t{\\n\\t\\tweeksList = [];"
+          new = (
+              "public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)\\n\\t{\\n"
+              "#if html5\\n"
+              "\\t\\treloadEmbeddedWeeks(isStoryMode);\\n"
+              "\\t\\treturn;\\n"
+              "#end\\n"
+              "\\t\\tweeksList = [];"
+          )
+          if old not in source:
+              raise SystemExit("No se encontró WeekData.reloadWeekFiles() en la versión base esperada")
+          source = source.replace(old, new, 1)
+
+          helper_anchor = "\\tprivate static function addWeek("
+          helper = """#if html5
+          \\tprivate static function reloadEmbeddedWeeks(isStoryMode:Null<Bool>):Void
+          \\t{
+          \\t\\tweeksList = [];
+          \\t\\tweeksLoaded.clear();
+          \\t\\tfor (weekName in WebWeekRegistry.names)
+          \\t\\t{
+          \\t\\t\\tvar path:String = Paths.getSharedPath('weeks/' + weekName + '.json');
+          \\t\\t\\tvar rawJson:String = null;
+          \\t\\t\\ttry { rawJson = OpenFlAssets.getText(path); } catch (e:Dynamic) {}
+          \\t\\t\\tif (rawJson == null || rawJson.length == 0)
+          \\t\\t\\t{
+          \\t\\t\\t\\ttry { rawJson = Assets.getText(path); } catch (e:Dynamic) {}
+          \\t\\t\\t}
+          \\t\\t\\tif (rawJson == null || rawJson.length == 0)
+          \\t\\t\\t{
+          \\t\\t\\t\\ttrace('HTML5: no se pudo leer la semana ' + weekName + ' en ' + path);
+          \\t\\t\\t\\tcontinue;
+          \\t\\t\\t}
+          \\t\\t\\ttry
+          \\t\\t\\t{
+          \\t\\t\\t\\tvar parsed:WeekFile = cast tjson.TJSON.parse(rawJson);
+          \\t\\t\\t\\tvar loaded:WeekData = new WeekData(parsed, weekName);
+          \\t\\t\\t\\tvar visible:Bool = isStoryMode == null
+          \\t\\t\\t\\t\\t|| (isStoryMode == true && loaded.hideStoryMode != true)
+          \\t\\t\\t\\t\\t|| (isStoryMode == false && loaded.hideFreeplay != true);
+          \\t\\t\\t\\tif (visible && loaded.songs != null && loaded.songs.length > 0)
+          \\t\\t\\t\\t{
+          \\t\\t\\t\\t\\tweeksLoaded.set(weekName, loaded);
+          \\t\\t\\t\\t\\tweeksList.push(weekName);
+          \\t\\t\\t\\t}
+          \\t\\t\\t}
+          \\t\\t\\tcatch (e:Dynamic)
+          \\t\\t\\t{
+          \\t\\t\\t\\ttrace('HTML5: error leyendo la semana ' + weekName + ': ' + e);
+          \\t\\t\\t}
+          \\t\\t}
+          \\t\\ttrace('HTML5: semanas cargadas = ' + weeksList.length + ' / ' + WebWeekRegistry.names.length);
+          \\t}
+          #end
+
+          """
+          if helper_anchor not in source:
+              raise SystemExit("No se encontró el punto de inserción de addWeek()")
+          source = source.replace(helper_anchor, helper + helper_anchor, 1)
+          week_file.write_text(source, encoding="utf-8")
+
+          print("Registro HTML5 generado:", ", ".join(week_names))
+          print("WeekData ahora carga los JSON incluidos en el paquete sin depender del listado dinámico de Assets.")
+          PY
+
       - name: Instalar Haxe
         uses: krdlab/setup-haxe@v1
         with:

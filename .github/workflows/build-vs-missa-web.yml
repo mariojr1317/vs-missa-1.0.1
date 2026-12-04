@@ -444,6 +444,16 @@ jobs:
           print("=== FIN DIAGNÓSTICO DE FONDOS V3 ===")
           PY
 
+          # Incluir los créditos originales del mod en la pantalla Credits.
+          MOD_CREDITS="$(find "$MOD_ROOT" -type f -iname 'credits.txt' -print -quit)"
+          if [[ -n "$MOD_CREDITS" ]]; then
+            mkdir -p assets/shared/data
+            cp "$MOD_CREDITS" assets/shared/data/credits.txt
+            echo "Créditos del mod integrados desde: \${MOD_CREDITS#"$MOD_ROOT"/}"
+          else
+            echo "::warning::No se encontró credits.txt dentro del ZIP del mod."
+          fi
+
           # Los MP4 originales están en videos/, no en assets/shared.
           if [[ -d "$MOD_ROOT/videos" ]]; then
             mkdir -p assets/videos
@@ -487,7 +497,7 @@ jobs:
           for asset in "${menu_assets[@]}"; do
             cp "$asset" "$MENU_TARGET/"
           done
-          for item in menu_story_mode menu_freeplay menu_credits menu_donate menu_options Cuadros Disco AlbumDisco; do
+          for item in menu_story_mode menu_freeplay menu_credits menu_donate menu_options Cuadros Album Disco AlbumDisco; do
             test -s "$MENU_TARGET/$item.png" || { echo "::error::Falta $MENU_TARGET/$item.png"; exit 1; }
             test -s "$MENU_TARGET/$item.xml" || { echo "::error::Falta $MENU_TARGET/$item.xml"; exit 1; }
           done

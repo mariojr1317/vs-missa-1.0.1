@@ -10,6 +10,7 @@ on:
       - "assets/shared/images/noteSkins/NOTE_assets.png"
       - "assets/shared/images/noteSkins/NOTE_assets.xml"
       - "assets/shared/images/mainmenu/**"
+      - "assets/shared/images/freeplay/**"
       - "assets/shared/images/Logo*.png"
       - "assets/shared/images/Logo*.xml"
 
@@ -50,6 +51,7 @@ jobs:
             assets/shared/images/noteSkins/NOTE_assets.png
             assets/shared/images/noteSkins/NOTE_assets.xml
             assets/shared/images/mainmenu/
+            assets/shared/images/freeplay/
             assets/shared/images/LogoCredits.png
             assets/shared/images/LogoCredits.xml
             assets/shared/images/LogoOpciones.png
@@ -513,6 +515,18 @@ jobs:
           done
           echo "Logos animados del Main Menu integrados:"
           ls -lh "$LOGO_TARGET"/Logo{Credits,Opciones,StoryMode,Youtube}.{png,xml}
+
+          # Integrar los recursos del Freeplay personalizado de Missa.
+          FREEPLAY_SOURCE="webport-config/assets/shared/images/freeplay"
+          FREEPLAY_TARGET="assets/shared/images/freeplay"
+          test -s "$FREEPLAY_SOURCE/Cuadros.png"
+          test -s "$FREEPLAY_SOURCE/Cuadros.xml"
+          test -s "$FREEPLAY_SOURCE/Maquinita.png"
+          test -s "$FREEPLAY_SOURCE/Maquinita.xml"
+          mkdir -p "$FREEPLAY_TARGET"
+          cp -a "$FREEPLAY_SOURCE"/. "$FREEPLAY_TARGET"/
+          echo "Recursos de Freeplay integrados:"
+          find "$FREEPLAY_TARGET" -type f | sort
 
           # Regenerar la lista desde cero: el weekList original puede no terminar
           # en salto de línea y unir "weekend1" con "MSweek1".
@@ -1519,6 +1533,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 webport-config/webport/patch-main-menu.py
+
+      - name: Adaptar Freeplay arcade de Missasinfonia
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 webport-config/webport/patch-freeplay.py
 
       - name: Instalar Haxe
         uses: krdlab/setup-haxe@v1

@@ -49,6 +49,20 @@ new_bg = """\t\t// Fondo sólido personalizado detrás de los elementos del men�
 \t\tcuadros.scrollFactor.set(0, 0);
 \t\tadd(cuadros);
 
+		// Album se muestra solamente cuando Freeplay está seleccionado.
+		albumPreview = new FlxSprite();
+		albumPreview.frames = Paths.getSparrowAtlas('mainmenu/Album');
+		albumPreview.animation.addByPrefix('idle', 'cosa', 24, false);
+		albumPreview.animation.play('idle');
+		var albumScale:Float = Math.min((FlxG.width * 0.43) / albumPreview.width, (FlxG.height * 0.80) / albumPreview.height);
+		albumPreview.setGraphicSize(Std.int(albumPreview.width * albumScale));
+		albumPreview.updateHitbox();
+		albumPreview.x = FlxG.width - albumPreview.width - 44;
+		albumPreview.y = (FlxG.height - albumPreview.height) * 0.5;
+		albumPreview.scrollFactor.set(0, 0);
+		albumPreview.visible = false;
+		add(albumPreview);
+
 \t\t// El disco decorativo se conserva; se elimina únicamente Album.
 \t\tvar disco:FlxSprite = new FlxSprite(900, 365);
 \t\tdisco.frames = Paths.getSparrowAtlas('mainmenu/Disco');
@@ -103,7 +117,7 @@ elif "78 + (num * 112)" not in s:
 
 start = s.index("\tfunction createMenuItem(")
 end = s.index("\n\tvar selectedSomethin:Bool", start)
-creator = """\tvar previewLogo:FlxSprite;\n\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
+creator = """\tvar previewLogo:FlxSprite;\n	var albumPreview:FlxSprite;\n\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
 \t{
 \t\tvar menuItem:FlxSprite = new FlxSprite(x, y);
 \t\tmenuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
@@ -123,7 +137,10 @@ creator = """\tvar previewLogo:FlxSprite;\n\tfunction createMenuItem(name:String
 
 \tfunction updateLogoPreview(name:String):Void
 \t{
-\t\tif (previewLogo != null)
+\t\tif (albumPreview != null)
+			albumPreview.visible = (name == 'freeplay');
+
+		if (previewLogo != null)
 \t\t{
 \t\t\tremove(previewLogo, true);
 \t\t\tpreviewLogo.destroy();
@@ -209,7 +226,7 @@ required = [
     "'story_mode'", "'freeplay'", "'credits'", "'donate'", "'options'",
     "name + ' basic'", "name + ' white'",
     "https://www.youtube.com/@MissaSinfonia",
-    "mainmenu/Cuadros", "mainmenu/Disco", "mainmenu/AlbumDisco"
+    "mainmenu/Cuadros", "mainmenu/Album", "mainmenu/Disco", "mainmenu/AlbumDisco"
 ]
 for token in required:
     if token not in s:
@@ -219,3 +236,40 @@ if "donateButton" in s:
 
 p.write_text(s, encoding="utf-8")
 print("Main Menu preparado con cinco opciones en navegación única.")
+
+
+# Integrar los créditos del mod en CreditsState usando el archivo estándar data/credits.txt.
+credits_path = Path("source/states/CreditsState.hx")
+credits_source = credits_path.read_text(encoding="utf-8")
+credits_old = """for(i in defaultList)
+			creditsStuff.push(i);"""
+credits_new = """// Créditos propios de VS Missasinfonia V3, cargados desde data/credits.txt.
+		// Formato: nombre::icono::descripción::enlace::color.
+		var modCreditsText:String = Paths.getTextFromFile('data/credits.txt');
+		if (modCreditsText != null && modCreditsText.length > 0)
+		{
+			var modCreditRows:Array<Array<String>> = [];
+			modCreditsText = StringTools.replace(modCreditsText, "\\r", "");
+			modCreditsText = StringTools.replace(modCreditsText, "\\uFEFF", "");
+			for (line in modCreditsText.split("\\n"))
+			{
+				var arr:Array<String> = line.replace('\\\\n', '\\n').split("::");
+				if (arr.length >= 5 && arr[0].trim().length > 0)
+					modCreditRows.push(arr);
+			}
+			if (modCreditRows.length > 0)
+			{
+				creditsStuff.push(["VS Missasinfonia V3"]);
+				for (credit in modCreditRows) creditsStuff.push(credit);
+				creditsStuff.push([""]);
+			}
+		}
+
+		for(i in defaultList)
+			creditsStuff.push(i);"""
+if credits_old in credits_source:
+    credits_source = credits_source.replace(credits_old, credits_new, 1)
+elif credits_new not in credits_source:
+    raise SystemExit("No se encontró el punto de inserción de créditos en CreditsState.hx.")
+credits_path.write_text(credits_source, encoding="utf-8")
+print("CreditsState preparado para mostrar los créditos del mod.")

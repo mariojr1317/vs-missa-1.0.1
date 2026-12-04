@@ -103,7 +103,7 @@ elif "78 + (num * 112)" not in s:
 
 start = s.index("\tfunction createMenuItem(")
 end = s.index("\n\tvar selectedSomethin:Bool", start)
-creator = """\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
+creator = """\tvar previewLogo:FlxSprite;\n\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
 \t{
 \t\tvar menuItem:FlxSprite = new FlxSprite(x, y);
 \t\tmenuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
@@ -119,6 +119,53 @@ creator = """\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
 \t\tmenuItem.updateHitbox();
 \t\tmenuItems.add(menuItem);
 \t\treturn menuItem;
+\t}
+
+\tfunction updateLogoPreview(name:String):Void
+\t{
+\t\tif (previewLogo != null)
+\t\t{
+\t\t\tremove(previewLogo, true);
+\t\t\tpreviewLogo.destroy();
+\t\t\tpreviewLogo = null;
+\t\t}
+
+\t\tvar image:String = null;
+\t\tvar prefix:String = null;
+\t\tswitch (name)
+\t\t{
+\t\t\tcase 'story_mode':
+\t\t\t\timage = 'LogoStoryMode';
+\t\t\t\tprefix = 'LogoStoryMode';
+\t\t\tcase 'credits':
+\t\t\t\timage = 'LogoCredits';
+\t\t\t\tprefix = 'CreditsLogo';
+\t\t\tcase 'donate':
+\t\t\t\timage = 'LogoYoutube';
+\t\t\t\tprefix = 'LogoYoutube';
+\t\t\tcase 'options':
+\t\t\t\timage = 'LogoOpciones';
+\t\t\t\tprefix = 'LogoOptions';
+\t\t}
+
+\t\t// Todavía no hay un logo exclusivo para Freeplay; dejamos libre esa zona.
+\t\tif (image == null || prefix == null) return;
+
+\t\tpreviewLogo = new FlxSprite();
+\t\tpreviewLogo.frames = Paths.getSparrowAtlas(image);
+\t\tpreviewLogo.animation.addByPrefix('idle', prefix, 24, true);
+\t\tpreviewLogo.animation.play('idle', true);
+\t\tpreviewLogo.antialiasing = ClientPrefs.data.antialiasing;
+\t\tpreviewLogo.scrollFactor.set(0, 0);
+
+\t\tvar maxWidth:Float = FlxG.width * 0.42;
+\t\tvar maxHeight:Float = FlxG.height * 0.82;
+\t\tvar fitScale:Float = Math.min(maxWidth / previewLogo.width, maxHeight / previewLogo.height);
+\t\tpreviewLogo.setGraphicSize(Std.int(previewLogo.width * fitScale));
+\t\tpreviewLogo.updateHitbox();
+\t\tpreviewLogo.x = FlxG.width - previewLogo.width - (FlxG.width * 0.035);
+\t\tpreviewLogo.y = (FlxG.height - previewLogo.height) * 0.5;
+\t\tadd(previewLogo);
 \t}
 """
 
@@ -139,6 +186,7 @@ change = """\tfunction changeItem(change:Int = 0)
 \t\t\titem.centerOffsets();
 \t\t\titem.alpha = selected ? 1.0 : 0.78;
 \t\t}
+\t\tupdateLogoPreview(optionShit[curSelected]);
 \t}
 """
 

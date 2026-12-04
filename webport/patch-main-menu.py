@@ -190,5 +190,12 @@ if click_code.strip() not in s:
     s = s.replace("super.update(elapsed);", click_code + "\t\tsuper.update(elapsed);", 1)
 
 
+
+# El sprite debe ser un campo de clase para que update() pueda detectar el clic.
+field_marker = "\tvar selectedSomethin:Bool"
+if "var donateButton:FlxSprite;" not in s:
+    s=s.replace(field_marker, "\tvar donateButton:FlxSprite;\n" + field_marker, 1)
+s=s.replace("var donateButton:FlxSprite = new FlxSprite(48, 620);", "donateButton = new FlxSprite(48, 620);")
+
 p.write_text(s, encoding="utf-8")
 print("MainMenuState actualizado: fondo, separación, marca y cinco opciones.")

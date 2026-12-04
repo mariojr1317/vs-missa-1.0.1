@@ -34,32 +34,16 @@ old_bg = """\t\tvar yScroll:Float = 0.25;
 \t\tbg.updateHitbox();
 \t\tbg.screenCenter();
 \t\tadd(bg);"""
-new_bg = """\t\t// Fondo azul del WebPort con puntos y panel lateral.
-\t\tvar bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF1647C8);
-\t\tbg.scrollFactor.set();
+new_bg = """\t\tvar yScroll:Float = 0.25;
+\t\tvar bg:FlxSprite = new FlxSprite(-80).loadGraphic(Paths.image('menuBG'));
+\t\tbg.antialiasing = ClientPrefs.data.antialiasing;
+\t\tbg.scrollFactor.set(0, yScroll);
+\t\tbg.setGraphicSize(Std.int(bg.width * 1.175));
+\t\tbg.updateHitbox();
+\t\tbg.screenCenter();
 \t\tadd(bg);
-\t\tvar rightPanel:FlxSprite = new FlxSprite(690, 0).makeGraphic(590, FlxG.height, 0xFF315FE0);
-\t\trightPanel.scrollFactor.set();
-\t\tadd(rightPanel);
-\t\t// Recursos decorativos originales del menú de Missasinfonia.
-\t\tvar cuadros:FlxSprite = new FlxSprite(-4, -60);
-\t\tcuadros.frames = Paths.getSparrowAtlas('mainmenu/Cuadros');
-\t\tcuadros.animation.addByPrefix('idle', 'CuadrosIdle instancia', 12, true);
-\t\tcuadros.animation.play('idle');
-\t\tcuadros.setGraphicSize(Std.int(cuadros.width * 0.90));
-\t\tcuadros.updateHitbox();
-\t\tcuadros.scrollFactor.set();
-\t\tadd(cuadros);
 
-\t\t// Album es una imagen de un solo fotograma; cargarla directamente
-\t\t// evita depender de la animación del atlas para mostrarla.
-\t\tvar album:FlxSprite = new FlxSprite(700, 350);
-\t\talbum.loadGraphic(Paths.image('mainmenu/Album'));
-\t\talbum.setGraphicSize(Std.int(album.width * 0.43));
-\t\talbum.updateHitbox();
-\t\talbum.scrollFactor.set();
-\t\tadd(album);
-
+\t\t// El disco decorativo se conserva; se elimina únicamente Album.
 \t\tvar disco:FlxSprite = new FlxSprite(900, 365);
 \t\tdisco.frames = Paths.getSparrowAtlas('mainmenu/Disco');
 \t\tdisco.animation.addByPrefix('idle', 'disco instance', 8, true);
@@ -76,37 +60,7 @@ new_bg = """\t\t// Fondo azul del WebPort con puntos y panel lateral.
 \t\talbumDisco.setGraphicSize(Std.int(albumDisco.width * 0.92));
 \t\talbumDisco.updateHitbox();
 \t\talbumDisco.scrollFactor.set();
-\t\tadd(albumDisco);
-\t\tfor (i in 0...76)
-\t\t{
-\t\t\tvar dot:FlxSprite = new FlxSprite((i * 83) % 1280, 28 + ((i * 59) % 650));
-\t\t\tdot.makeGraphic(13, 13, 0x557FC7FF);
-\t\t\tdot.scrollFactor.set();
-\t\t\tadd(dot);
-\t\t}
-\t\tvar divider:FlxSprite = new FlxSprite(620, -85).makeGraphic(76, 900, FlxColor.WHITE);
-\t\tdivider.angle = -9;
-\t\tdivider.scrollFactor.set();
-\t\tadd(divider);
-\t\tvar logoShadow:FlxText = new FlxText(735, 150, 520, "MISSA", 112);
-\t\tlogoShadow.setFormat(Paths.font("vcr.ttf"), 112, FlxColor.BLACK, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-\t\tlogoShadow.angle = -3;
-\t\tlogoShadow.scrollFactor.set();
-\t\tadd(logoShadow);
-\t\tvar logo:FlxText = new FlxText(720, 132, 520, "MISSA", 112);
-\t\tlogo.setFormat(Paths.font("vcr.ttf"), 112, 0xFF21E7F2, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-\t\tlogo.angle = -3;
-\t\tlogo.scrollFactor.set();
-\t\tadd(logo);
-\t\tvar subtitle:FlxText = new FlxText(760, 275, 430, "SIN FONÍA", 52);
-\t\tsubtitle.setFormat(Paths.font("vcr.ttf"), 52, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-\t\tsubtitle.angle = -3;
-\t\tsubtitle.scrollFactor.set();
-\t\tadd(subtitle);
-\t\tvar tagline:FlxText = new FlxText(755, 390, 450, "NUEVOS VIDEOS\\nNUEVA MÚSICA\\nNUEVOS RETOS", 30);
-\t\ttagline.setFormat(Paths.font("vcr.ttf"), 30, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-\t\ttagline.scrollFactor.set();
-\t\tadd(tagline);"""
+\t\tadd(albumDisco);"""
 if old_bg in s:
     s = s.replace(old_bg, new_bg, 1)
 elif "Fondo azul del WebPort" not in s:
@@ -121,9 +75,14 @@ old_magenta = """\t\tmagenta = new FlxSprite(-80).loadGraphic(Paths.image('menuD
 \t\tmagenta.visible = false;
 \t\tmagenta.color = 0xFFfd719b;
 \t\tadd(magenta);"""
-new_magenta = """\t\tmagenta = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0x44FFFFFF);
-\t\tmagenta.scrollFactor.set();
+new_magenta = """\t\tmagenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
+\t\tmagenta.antialiasing = ClientPrefs.data.antialiasing;
+\t\tmagenta.scrollFactor.set(0, yScroll);
+\t\tmagenta.setGraphicSize(Std.int(magenta.width * 1.175));
+\t\tmagenta.updateHitbox();
+\t\tmagenta.screenCenter();
 \t\tmagenta.visible = false;
+\t\tmagenta.color = 0xFFfd719b;
 \t\tadd(magenta);"""
 if old_magenta in s:
     s = s.replace(old_magenta, new_magenta, 1)

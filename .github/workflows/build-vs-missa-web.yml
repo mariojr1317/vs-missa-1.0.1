@@ -10,6 +10,8 @@ on:
       - "assets/shared/images/noteSkins/NOTE_assets.png"
       - "assets/shared/images/noteSkins/NOTE_assets.xml"
       - "assets/shared/images/mainmenu/**"
+      - "assets/shared/images/Logo*.png"
+      - "assets/shared/images/Logo*.xml"
 
 permissions:
   contents: read
@@ -48,6 +50,14 @@ jobs:
             assets/shared/images/noteSkins/NOTE_assets.png
             assets/shared/images/noteSkins/NOTE_assets.xml
             assets/shared/images/mainmenu/
+            assets/shared/images/LogoCredits.png
+            assets/shared/images/LogoCredits.xml
+            assets/shared/images/LogoOpciones.png
+            assets/shared/images/LogoOpciones.xml
+            assets/shared/images/LogoStoryMode.png
+            assets/shared/images/LogoStoryMode.xml
+            assets/shared/images/LogoYoutube.png
+            assets/shared/images/LogoYoutube.xml
 
       - name: Asegurar classpath de HScript sin activar scripts en HTML5
         shell: bash
@@ -483,6 +493,16 @@ jobs:
           done
           echo "Atlas originales del Main Menu integrados desde el repositorio:"
           find "$MENU_TARGET" -maxdepth 1 -type f | sort
+
+          # Integrar los logos animados que aparecen según la opción seleccionada.
+          LOGO_SOURCE="webport-config/assets/shared/images"
+          LOGO_TARGET="assets/shared/images"
+          for logo in LogoCredits.png LogoCredits.xml LogoOpciones.png LogoOpciones.xml LogoStoryMode.png LogoStoryMode.xml LogoYoutube.png LogoYoutube.xml; do
+            test -s "$LOGO_SOURCE/$logo" || { echo "::error::Falta $LOGO_SOURCE/$logo"; exit 1; }
+            cp "$LOGO_SOURCE/$logo" "$LOGO_TARGET/$logo"
+          done
+          echo "Logos animados del Main Menu integrados:"
+          ls -lh "$LOGO_TARGET"/Logo{Credits,Opciones,StoryMode,Youtube}.{png,xml}
 
           # Regenerar la lista desde cero: el weekList original puede no terminar
           # en salto de línea y unir "weekend1" con "MSweek1".

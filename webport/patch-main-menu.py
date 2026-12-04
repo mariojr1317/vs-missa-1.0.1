@@ -43,6 +43,16 @@ new_bg = """\t\tvar yScroll:Float = 0.25;
 \t\tbg.screenCenter();
 \t\tadd(bg);
 
+\t\t// Se conserva Cuadros sobre el fondo predeterminado.
+\t\tvar cuadros:FlxSprite = new FlxSprite(-4, -60);
+\t\tcuadros.frames = Paths.getSparrowAtlas('mainmenu/Cuadros');
+\t\tcuadros.animation.addByPrefix('idle', 'CuadrosIdle instancia', 12, true);
+\t\tcuadros.animation.play('idle');
+\t\tcuadros.setGraphicSize(Std.int(cuadros.width * 0.90));
+\t\tcuadros.updateHitbox();
+\t\tcuadros.scrollFactor.set();
+\t\tadd(cuadros);
+
 \t\t// El disco decorativo se conserva; se elimina únicamente Album.
 \t\tvar disco:FlxSprite = new FlxSprite(900, 365);
 \t\tdisco.frames = Paths.getSparrowAtlas('mainmenu/Disco');

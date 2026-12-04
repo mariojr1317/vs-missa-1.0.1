@@ -477,7 +477,7 @@ jobs:
           for asset in "${menu_assets[@]}"; do
             cp "$asset" "$MENU_TARGET/"
           done
-          for item in menu_story_mode menu_freeplay menu_credits menu_options menu_achievements Cuadros Album Disco AlbumDisco; do
+          for item in menu_story_mode menu_freeplay menu_credits menu_donate menu_options Cuadros Disco AlbumDisco; do
             test -s "$MENU_TARGET/$item.png" || { echo "::error::Falta $MENU_TARGET/$item.png"; exit 1; }
             test -s "$MENU_TARGET/$item.xml" || { echo "::error::Falta $MENU_TARGET/$item.xml"; exit 1; }
           done

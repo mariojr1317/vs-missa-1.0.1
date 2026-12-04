@@ -157,5 +157,38 @@ change = """\tfunction changeItem(change:Int = 0)
 
 s = s[:start] + change + s[end:]
 
+
+# Añadir el botón Donate debajo de las opciones, usando su atlas original.
+donate_code = """\t\tvar donateButton:FlxSprite = new FlxSprite(48, 620);
+\t\tdonateButton.frames = Paths.getSparrowAtlas('mainmenu/menu_donate');
+\t\tdonateButton.animation.addByPrefix('idle', 'donate basic', 24, true);
+\t\tdonateButton.animation.addByPrefix('selected', 'donate white', 24, true);
+\t\tdonateButton.animation.play('idle');
+\t\tdonateButton.setGraphicSize(Std.int(donateButton.width * 0.62));
+\t\tdonateButton.updateHitbox();
+\t\tdonateButton.scrollFactor.set();
+\t\tadd(donateButton);"""
+if "var donateButton:FlxSprite" not in s:
+    loop_marker = """\t\tfor (num => option in optionShit)
+\t\t{"""
+    if loop_marker not in s:
+        raise SystemExit("No se encontró el bucle de opciones.")
+    loop_end = """\t\t\titem.x = 48;
+\t\t}"""
+    if loop_end not in s:
+        raise SystemExit("No se encontró el final del bucle de opciones.")
+    s = s.replace(loop_end, loop_end + "\n\n" + donate_code, 1)
+
+click_code = """\t\tif (FlxG.mouse.justPressed && FlxG.mouse.overlaps(donateButton))
+\t\t{
+\t\t\tFlxG.openURL('https://www.youtube.com/@MissaSinfonia');
+\t\t}
+"""
+if click_code.strip() not in s:
+    if "super.update(elapsed);" not in s:
+        raise SystemExit("No se encontró super.update(elapsed) para conectar el clic.")
+    s = s.replace("super.update(elapsed);", click_code + "\t\tsuper.update(elapsed);", 1)
+
+
 p.write_text(s, encoding="utf-8")
 print("MainMenuState actualizado: fondo, separación, marca y cinco opciones.")

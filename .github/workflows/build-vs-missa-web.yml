@@ -9,6 +9,7 @@ on:
       - "webport/**"
       - "assets/shared/images/noteSkins/NOTE_assets.png"
       - "assets/shared/images/noteSkins/NOTE_assets.xml"
+      - "assets/shared/images/mainmenu/**"
 
 permissions:
   contents: read
@@ -46,6 +47,7 @@ jobs:
             webport
             assets/shared/images/noteSkins/NOTE_assets.png
             assets/shared/images/noteSkins/NOTE_assets.xml
+            assets/shared/images/mainmenu/
 
       - name: Asegurar classpath de HScript sin activar scripts en HTML5
         shell: bash
@@ -459,6 +461,19 @@ jobs:
           echo "Atlas de notas personalizado integrado:"
           file "$NOTE_TARGET/NOTE_assets.png"
           grep -c '<SubTexture ' "$NOTE_TARGET/NOTE_assets.xml"
+
+          # Integrar los PNG y XML del Main Menu versionados en este repositorio.
+          MENU_SOURCE="webport-config/assets/shared/images/mainmenu"
+          MENU_TARGET="assets/shared/images/mainmenu"
+          mkdir -p "$MENU_TARGET"
+          for item in menu_story_mode menu_freeplay menu_credits menu_options menu_achievements; do
+            test -s "$MENU_SOURCE/$item.png" || { echo "::error::Falta $MENU_SOURCE/$item.png"; exit 1; }
+            test -s "$MENU_SOURCE/$item.xml" || { echo "::error::Falta $MENU_SOURCE/$item.xml"; exit 1; }
+            cp "$MENU_SOURCE/$item.png" "$MENU_TARGET/$item.png"
+            cp "$MENU_SOURCE/$item.xml" "$MENU_TARGET/$item.xml"
+          done
+          echo "Atlas originales del Main Menu integrados desde el repositorio:"
+          find "$MENU_TARGET" -maxdepth 1 -type f | sort
 
           # Regenerar la lista desde cero: el weekList original puede no terminar
           # en salto de línea y unir "weekend1" con "MSweek1".

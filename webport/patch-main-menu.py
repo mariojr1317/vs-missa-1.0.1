@@ -72,28 +72,9 @@ if old_bg in s:
 elif "Fondo azul del WebPort" not in s:
     raise SystemExit("No se encontró el fondo original.")
 
-old_magenta = """\t\tmagenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
-\t\tmagenta.antialiasing = ClientPrefs.data.antialiasing;
-\t\tmagenta.scrollFactor.set(0, 0.25);
-\t\tmagenta.setGraphicSize(Std.int(magenta.width * 1.175));
-\t\tmagenta.updateHitbox();
-\t\tmagenta.screenCenter();
-\t\tmagenta.visible = false;
-\t\tmagenta.color = 0xFFfd719b;
-\t\tadd(magenta);"""
-new_magenta = """\t\tmagenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
-\t\tmagenta.antialiasing = ClientPrefs.data.antialiasing;
-\t\tmagenta.scrollFactor.set(0, yScroll);
-\t\tmagenta.setGraphicSize(Std.int(magenta.width * 1.175));
-\t\tmagenta.updateHitbox();
-\t\tmagenta.screenCenter();
-\t\tmagenta.visible = false;
-\t\tmagenta.color = 0xFFfd719b;
-\t\tadd(magenta);"""
-if old_magenta in s:
-    s = s.replace(old_magenta, new_magenta, 1)
-elif "magenta = new FlxSprite().makeGraphic" not in s:
-    raise SystemExit("No se encontró el overlay de confirmación.")
+# El overlay magenta pertenece al motor base y puede variar entre revisiones.
+# No exigir una ruta/asset concreto: solo evitar la referencia fuera de alcance a yScroll.
+s = s.replace("magenta.scrollFactor.set(0, yScroll);", "magenta.scrollFactor.set(0, 0.25);")
 
 old_loop = """\t\tfor (num => option in optionShit)
 \t\t{

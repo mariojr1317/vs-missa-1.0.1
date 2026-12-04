@@ -13,8 +13,8 @@ new_options = """\tvar optionShit:Array<String> = [
 \t\t'story_mode',
 \t\t'freeplay',
 \t\t'credits',
-\t\t'options',
-\t\t#if ACHIEVEMENTS_ALLOWED 'achievements' #end
+\t\t'donate',
+\t\t'options'
 \t];"""
 if old_options in s:
     s = s.replace(old_options, new_options, 1)
@@ -36,7 +36,7 @@ old_bg = """\t\tvar yScroll:Float = 0.25;
 \t\tadd(bg);"""
 new_bg = """\t\t// Fondo sólido personalizado detrás de los elementos del menú.
 \t\tvar bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF515AEE);
-\t\tbg.scrollFactor.set();
+\t\tbg.scrollFactor.set(0, 0);
 \t\tadd(bg);
 
 \t\t// Se conserva Cuadros sobre el fondo predeterminado.
@@ -46,7 +46,7 @@ new_bg = """\t\t// Fondo sólido personalizado detrás de los elementos del men�
 \t\tcuadros.animation.play('idle');
 \t\tcuadros.setGraphicSize(Std.int(cuadros.width * 0.90));
 \t\tcuadros.updateHitbox();
-\t\tcuadros.scrollFactor.set();
+\t\tcuadros.scrollFactor.set(0, 0);
 \t\tadd(cuadros);
 
 \t\t// El disco decorativo se conserva; se elimina únicamente Album.
@@ -56,7 +56,7 @@ new_bg = """\t\t// Fondo sólido personalizado detrás de los elementos del men�
 \t\tdisco.animation.play('idle');
 \t\tdisco.setGraphicSize(Std.int(disco.width * 0.30));
 \t\tdisco.updateHitbox();
-\t\tdisco.scrollFactor.set();
+\t\tdisco.scrollFactor.set(0, 0);
 \t\tadd(disco);
 
 \t\tvar albumDisco:FlxSprite = new FlxSprite(955, 405);
@@ -65,7 +65,7 @@ new_bg = """\t\t// Fondo sólido personalizado detrás de los elementos del men�
 \t\talbumDisco.animation.play('idle');
 \t\talbumDisco.setGraphicSize(Std.int(albumDisco.width * 0.92));
 \t\talbumDisco.updateHitbox();
-\t\talbumDisco.scrollFactor.set();
+\t\talbumDisco.scrollFactor.set(0, 0);
 \t\tadd(albumDisco);"""
 if old_bg in s:
     s = s.replace(old_bg, new_bg, 1)
@@ -98,14 +98,14 @@ creator = """\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
 \t{
 \t\tvar menuItem:FlxSprite = new FlxSprite(x, y);
 \t\tmenuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
-\t\tvar idlePrefix:String = (name == 'freeplay' || name == 'options') ? name + ' basic' : name + ' idle';
-\t\tvar selectedPrefix:String = (name == 'freeplay' || name == 'options') ? name + ' white' : name + ' selected';
+\t\tvar idlePrefix:String = name + ' basic';
+\t\tvar selectedPrefix:String = name + ' white';
 \t\tmenuItem.animation.addByPrefix('idle', idlePrefix, 24, true);
 \t\tmenuItem.animation.addByPrefix('selected', selectedPrefix, 24, true);
 \t\tmenuItem.animation.play('idle');
 \t\tmenuItem.antialiasing = ClientPrefs.data.antialiasing;
 \t\tmenuItem.scrollFactor.set();
-\t\tvar scale:Float = name == 'achievements' ? 0.52 : 0.88;
+\t\tvar scale:Float = 0.88;
 \t\tmenuItem.setGraphicSize(Std.int(menuItem.width * scale));
 \t\tmenuItem.updateHitbox();
 \t\tmenuItems.add(menuItem);
@@ -130,59 +130,35 @@ change = """\tfunction changeItem(change:Int = 0)
 \t\t\titem.centerOffsets();
 \t\t\titem.alpha = selected ? 1.0 : 0.78;
 \t\t}
-\t\tvar selectedItem:FlxSprite;
-\t\tswitch(curColumn)
-\t\t{
-\t\t\tcase CENTER: selectedItem = menuItems.members[curSelected];
-\t\t\tcase LEFT: selectedItem = leftItem;
-\t\t\tcase RIGHT: selectedItem = rightItem;
-\t\t}
-\t\tif (selectedItem != null)
-\t\t\tcamFollow.y = selectedItem.getGraphicMidpoint().y;
 \t}
 """
 
 s = s[:start] + change + s[end:]
 
 
-# Añadir el botón Donate debajo de las opciones, usando su atlas original.
-donate_code = """\t\tvar donateButton:FlxSprite = new FlxSprite(48, 620);
-\t\tdonateButton.frames = Paths.getSparrowAtlas('mainmenu/menu_donate');
-\t\tdonateButton.animation.addByPrefix('idle', 'donate basic', 24, true);
-\t\tdonateButton.animation.addByPrefix('selected', 'donate white', 24, true);
-\t\tdonateButton.animation.play('idle');
-\t\tdonateButton.setGraphicSize(Std.int(donateButton.width * 0.62));
-\t\tdonateButton.updateHitbox();
-\t\tdonateButton.scrollFactor.set();
-\t\tadd(donateButton);"""
-if "var donateButton:FlxSprite" not in s:
-    loop_marker = """\t\tfor (num => option in optionShit)
-\t\t{"""
-    if loop_marker not in s:
-        raise SystemExit("No se encontró el bucle de opciones.")
-    loop_end = """\t\t\titem.x = 48;
-\t\t}"""
-    if loop_end not in s:
-        raise SystemExit("No se encontró el final del bucle de opciones.")
-    s = s.replace(loop_end, loop_end + "\n\n" + donate_code, 1)
+# Donate está dentro de optionShit, para compartir navegación y confirmación.
+old_donate_url = "CoolUtil.browserLoad('https://ninja-muffin24.itch.io/funkin');"
+new_donate_url = "CoolUtil.browserLoad('https://www.youtube.com/@MissaSinfonia');"
+if old_donate_url in s:
+    s = s.replace(old_donate_url, new_donate_url, 1)
+elif new_donate_url not in s:
+    raise SystemExit("No se encontró el destino Donate original.")
 
-click_code = """\t\tif (FlxG.mouse.justPressed && FlxG.mouse.overlaps(donateButton))
-\t\t{
-\t\t\tFlxG.openURL('https://www.youtube.com/@MissaSinfonia');
-\t\t}
-"""
-if click_code.strip() not in s:
-    if "super.update(elapsed);" not in s:
-        raise SystemExit("No se encontró super.update(elapsed) para conectar el clic.")
-    s = s.replace("super.update(elapsed);", click_code + "\t\tsuper.update(elapsed);", 1)
+# Mantener el menú en una composición fija: los cinco botones y decoraciones
+# permanecen visibles sin que la cámara desplace el fondo al cambiar selección.
+s = s.replace("magenta.scrollFactor.set(0, 0.25);", "magenta.scrollFactor.set(0, 0);")
 
-
-
-# El sprite debe ser un campo de clase para que update() pueda detectar el clic.
-field_marker = "\tvar selectedSomethin:Bool"
-if "var donateButton:FlxSprite;" not in s:
-    s=s.replace(field_marker, "\tvar donateButton:FlxSprite;\n" + field_marker, 1)
-s=s.replace("var donateButton:FlxSprite = new FlxSprite(48, 620);", "donateButton = new FlxSprite(48, 620);")
+required = [
+    "'story_mode'", "'freeplay'", "'credits'", "'donate'", "'options'",
+    "name + ' basic'", "name + ' white'",
+    "https://www.youtube.com/@MissaSinfonia",
+    "mainmenu/Cuadros", "mainmenu/Disco", "mainmenu/AlbumDisco"
+]
+for token in required:
+    if token not in s:
+        raise SystemExit("Falta una pieza del Main Menu: " + token)
+if "donateButton" in s:
+    raise SystemExit("El botón Donate separado no debe existir.")
 
 p.write_text(s, encoding="utf-8")
-print("MainMenuState actualizado: fondo, separación, marca y cinco opciones.")
+print("Main Menu preparado con cinco opciones en navegación única.")

@@ -76,6 +76,15 @@ elif "Fondo azul del WebPort" not in s:
 # No exigir una ruta/asset concreto: solo evitar la referencia fuera de alcance a yScroll.
 s = s.replace("magenta.scrollFactor.set(0, yScroll);", "magenta.scrollFactor.set(0, 0.25);")
 
+# La lista ocupa cinco botones dentro de la pantalla: la cámara permanece centrada
+# para que no desplace los elementos al cambiar de opción.
+old_follow = "camFollow = new FlxObject(0, 0, 1, 1);"
+new_follow = "camFollow = new FlxObject(FlxG.width / 2, FlxG.height / 2, 1, 1);"
+if old_follow in s:
+    s = s.replace(old_follow, new_follow, 1)
+elif new_follow not in s:
+    raise SystemExit("No se encontró la posición inicial de camFollow.")
+
 old_loop = """\t\tfor (num => option in optionShit)
 \t\t{
 \t\t\tvar item:FlxSprite = createMenuItem(option, 0, (num * 140) + 90);

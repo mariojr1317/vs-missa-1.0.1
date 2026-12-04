@@ -114,24 +114,23 @@ start = s.index("\tfunction createMenuItem(")
 end = s.index("\n\tvar selectedSomethin:Bool", start)
 creator = """\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
 \t{
-\t\tvar label:String = switch (name)
-\t\t{
-\t\t\tcase 'story_mode': 'STORY MODE';
-\t\t\tcase 'freeplay': 'FREEPLAY';
-\t\t\tcase 'credits': 'CREDITS';
-\t\t\tcase 'options': 'CONF.';
-\t\t\tcase 'achievements': "TROPHY'S";
-\t\t\tdefault: name.toUpperCase();
-\t\t};
-\t\tvar menuItem:FlxText = new FlxText(x, y, 545, label, 54);
-\t\tmenuItem.setFormat(Paths.font("vcr.ttf"), 54, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-\t\tmenuItem.borderSize = 4;
+\t\tvar menuItem:FlxSprite = new FlxSprite(x, y);
+\t\tmenuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
+\t\tvar idlePrefix:String = (name == 'freeplay' || name == 'options') ? name + ' basic' : name + ' idle';
+\t\tvar selectedPrefix:String = (name == 'freeplay' || name == 'options') ? name + ' white' : name + ' selected';
+\t\tmenuItem.animation.addByPrefix('idle', idlePrefix, 24, true);
+\t\tmenuItem.animation.addByPrefix('selected', selectedPrefix, 24, true);
+\t\tmenuItem.animation.play('idle');
 \t\tmenuItem.antialiasing = ClientPrefs.data.antialiasing;
 \t\tmenuItem.scrollFactor.set();
+\t\tvar scale:Float = name == 'achievements' ? 0.40 : 0.66;
+\t\tmenuItem.setGraphicSize(Std.int(menuItem.width * scale));
+\t\tmenuItem.updateHitbox();
 \t\tmenuItems.add(menuItem);
 \t\treturn menuItem;
 \t}
 """
+
 s = s[:start] + creator + s[end:]
 
 start = s.index("\tfunction changeItem(")
@@ -145,10 +144,9 @@ change = """\tfunction changeItem(change:Int = 0)
 \t\t{
 \t\t\tvar item = menuItems.members[i];
 \t\t\tvar selected = (i == curSelected && curColumn == CENTER);
-\t\t\titem.scale.set(selected ? 1.08 : 1.0, selected ? 1.08 : 1.0);
+\t\t\titem.animation.play(selected ? 'selected' : 'idle');
+\t\t\titem.centerOffsets();
 \t\t\titem.alpha = selected ? 1.0 : 0.78;
-\t\t\titem.color = selected ? 0xFF21E7F2 : FlxColor.WHITE;
-\t\t\titem.updateHitbox();
 \t\t}
 \t\tvar selectedItem:FlxSprite;
 \t\tswitch(curColumn)
@@ -161,6 +159,7 @@ change = """\tfunction changeItem(change:Int = 0)
 \t\t\tcamFollow.y = selectedItem.getGraphicMidpoint().y;
 \t}
 """
+
 s = s[:start] + change + s[end:]
 
 p.write_text(s, encoding="utf-8")

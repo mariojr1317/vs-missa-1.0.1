@@ -41,6 +41,42 @@ new_bg = """\t\t// Fondo azul del WebPort con puntos y panel lateral.
 \t\tvar rightPanel:FlxSprite = new FlxSprite(690, 0).makeGraphic(590, FlxG.height, 0xFF315FE0);
 \t\trightPanel.scrollFactor.set();
 \t\tadd(rightPanel);
+\t\t// Recursos decorativos originales del menú de Missasinfonia.
+\t\tvar cuadros:FlxSprite = new FlxSprite(690, 24);
+\t\tcuadros.frames = Paths.getSparrowAtlas('mainmenu/Cuadros');
+\t\tcuadros.animation.addByPrefix('idle', 'CuadrosIdle instancia', 12, true);
+\t\tcuadros.animation.play('idle');
+\t\tcuadros.setGraphicSize(Std.int(cuadros.width * 0.40));
+\t\tcuadros.updateHitbox();
+\t\tcuadros.scrollFactor.set();
+\t\tadd(cuadros);
+
+\t\tvar album:FlxSprite = new FlxSprite(720, 345);
+\t\talbum.frames = Paths.getSparrowAtlas('mainmenu/Album');
+\t\talbum.animation.addByPrefix('idle', 'cosa', 24, false);
+\t\talbum.animation.play('idle');
+\t\talbum.setGraphicSize(Std.int(album.width * 0.39));
+\t\talbum.updateHitbox();
+\t\talbum.scrollFactor.set();
+\t\tadd(album);
+
+\t\tvar disco:FlxSprite = new FlxSprite(900, 365);
+\t\tdisco.frames = Paths.getSparrowAtlas('mainmenu/Disco');
+\t\tdisco.animation.addByPrefix('idle', 'disco instance', 8, true);
+\t\tdisco.animation.play('idle');
+\t\tdisco.setGraphicSize(Std.int(disco.width * 0.30));
+\t\tdisco.updateHitbox();
+\t\tdisco.scrollFactor.set();
+\t\tadd(disco);
+
+\t\tvar albumDisco:FlxSprite = new FlxSprite(1010, 455);
+\t\talbumDisco.frames = Paths.getSparrowAtlas('mainmenu/AlbumDisco');
+\t\talbumDisco.animation.addByPrefix('idle', 'disco instance', 8, true);
+\t\talbumDisco.animation.play('idle');
+\t\talbumDisco.setGraphicSize(Std.int(albumDisco.width * 0.62));
+\t\talbumDisco.updateHitbox();
+\t\talbumDisco.scrollFactor.set();
+\t\tadd(albumDisco);
 \t\tfor (i in 0...76)
 \t\t{
 \t\t\tvar dot:FlxSprite = new FlxSprite((i * 83) % 1280, 28 + ((i * 59) % 650));

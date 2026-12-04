@@ -34,13 +34,9 @@ old_bg = """\t\tvar yScroll:Float = 0.25;
 \t\tbg.updateHitbox();
 \t\tbg.screenCenter();
 \t\tadd(bg);"""
-new_bg = """\t\tvar yScroll:Float = 0.25;
-\t\tvar bg:FlxSprite = new FlxSprite(-80).loadGraphic(Paths.image('menuBG'));
-\t\tbg.antialiasing = ClientPrefs.data.antialiasing;
-\t\tbg.scrollFactor.set(0, yScroll);
-\t\tbg.setGraphicSize(Std.int(bg.width * 1.175));
-\t\tbg.updateHitbox();
-\t\tbg.screenCenter();
+new_bg = """\t\t// Fondo sólido personalizado detrás de los elementos del menú.
+\t\tvar bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF515AEE);
+\t\tbg.scrollFactor.set();
 \t\tadd(bg);
 
 \t\t// Se conserva Cuadros sobre el fondo predeterminado.

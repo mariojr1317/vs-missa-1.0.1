@@ -74,7 +74,7 @@ elif "Fondo azul del WebPort" not in s:
 
 old_magenta = """\t\tmagenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
 \t\tmagenta.antialiasing = ClientPrefs.data.antialiasing;
-\t\tmagenta.scrollFactor.set(0, yScroll);
+\t\tmagenta.scrollFactor.set(0, 0.25);
 \t\tmagenta.setGraphicSize(Std.int(magenta.width * 1.175));
 \t\tmagenta.updateHitbox();
 \t\tmagenta.screenCenter();

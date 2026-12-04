@@ -42,20 +42,20 @@ new_bg = """\t\t// Fondo azul del WebPort con puntos y panel lateral.
 \t\trightPanel.scrollFactor.set();
 \t\tadd(rightPanel);
 \t\t// Recursos decorativos originales del menú de Missasinfonia.
-\t\tvar cuadros:FlxSprite = new FlxSprite(690, 24);
+\t\tvar cuadros:FlxSprite = new FlxSprite(-4, -60);
 \t\tcuadros.frames = Paths.getSparrowAtlas('mainmenu/Cuadros');
 \t\tcuadros.animation.addByPrefix('idle', 'CuadrosIdle instancia', 12, true);
 \t\tcuadros.animation.play('idle');
-\t\tcuadros.setGraphicSize(Std.int(cuadros.width * 0.40));
+\t\tcuadros.setGraphicSize(Std.int(cuadros.width * 0.90));
 \t\tcuadros.updateHitbox();
 \t\tcuadros.scrollFactor.set();
 \t\tadd(cuadros);
 
-\t\tvar album:FlxSprite = new FlxSprite(720, 345);
-\t\talbum.frames = Paths.getSparrowAtlas('mainmenu/Album');
-\t\talbum.animation.addByPrefix('idle', 'cosa', 24, false);
-\t\talbum.animation.play('idle');
-\t\talbum.setGraphicSize(Std.int(album.width * 0.39));
+\t\t// Album es una imagen de un solo fotograma; cargarla directamente
+\t\t// evita depender de la animación del atlas para mostrarla.
+\t\tvar album:FlxSprite = new FlxSprite(700, 350);
+\t\talbum.loadGraphic(Paths.image('mainmenu/Album'));
+\t\talbum.setGraphicSize(Std.int(album.width * 0.43));
 \t\talbum.updateHitbox();
 \t\talbum.scrollFactor.set();
 \t\tadd(album);
@@ -69,11 +69,11 @@ new_bg = """\t\t// Fondo azul del WebPort con puntos y panel lateral.
 \t\tdisco.scrollFactor.set();
 \t\tadd(disco);
 
-\t\tvar albumDisco:FlxSprite = new FlxSprite(1010, 455);
+\t\tvar albumDisco:FlxSprite = new FlxSprite(955, 405);
 \t\talbumDisco.frames = Paths.getSparrowAtlas('mainmenu/AlbumDisco');
 \t\talbumDisco.animation.addByPrefix('idle', 'disco instance', 8, true);
 \t\talbumDisco.animation.play('idle');
-\t\talbumDisco.setGraphicSize(Std.int(albumDisco.width * 0.62));
+\t\talbumDisco.setGraphicSize(Std.int(albumDisco.width * 0.92));
 \t\talbumDisco.updateHitbox();
 \t\talbumDisco.scrollFactor.set();
 \t\tadd(albumDisco);
@@ -159,7 +159,7 @@ creator = """\tfunction createMenuItem(name:String, x:Float, y:Float):FlxSprite
 \t\tmenuItem.animation.play('idle');
 \t\tmenuItem.antialiasing = ClientPrefs.data.antialiasing;
 \t\tmenuItem.scrollFactor.set();
-\t\tvar scale:Float = name == 'achievements' ? 0.40 : 0.66;
+\t\tvar scale:Float = name == 'achievements' ? 0.52 : 0.88;
 \t\tmenuItem.setGraphicSize(Std.int(menuItem.width * scale));
 \t\tmenuItem.updateHitbox();
 \t\tmenuItems.add(menuItem);

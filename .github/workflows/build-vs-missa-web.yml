@@ -466,11 +466,20 @@ jobs:
           MENU_SOURCE="webport-config/assets/shared/images/mainmenu"
           MENU_TARGET="assets/shared/images/mainmenu"
           mkdir -p "$MENU_TARGET"
-          for item in menu_story_mode menu_freeplay menu_credits menu_options menu_achievements; do
-            test -s "$MENU_SOURCE/$item.png" || { echo "::error::Falta $MENU_SOURCE/$item.png"; exit 1; }
-            test -s "$MENU_SOURCE/$item.xml" || { echo "::error::Falta $MENU_SOURCE/$item.xml"; exit 1; }
-            cp "$MENU_SOURCE/$item.png" "$MENU_TARGET/$item.png"
-            cp "$MENU_SOURCE/$item.xml" "$MENU_TARGET/$item.xml"
+          # Copiar todos los atlas PNG/XML del Main Menu, incluidos Cuadros,
+          # Album, Disco y AlbumDisco. Los XML originales se copian sin alterarlos.
+          shopt -s nullglob
+          menu_assets=("$MENU_SOURCE"/*.png "$MENU_SOURCE"/*.xml)
+          if [[ ${#menu_assets[@]} -eq 0 ]]; then
+            echo "::error::No hay atlas PNG/XML en $MENU_SOURCE"
+            exit 1
+          fi
+          for asset in "${menu_assets[@]}"; do
+            cp "$asset" "$MENU_TARGET/"
+          done
+          for item in menu_story_mode menu_freeplay menu_credits menu_options menu_achievements Cuadros Album Disco AlbumDisco; do
+            test -s "$MENU_TARGET/$item.png" || { echo "::error::Falta $MENU_TARGET/$item.png"; exit 1; }
+            test -s "$MENU_TARGET/$item.xml" || { echo "::error::Falta $MENU_TARGET/$item.xml"; exit 1; }
           done
           echo "Atlas originales del Main Menu integrados desde el repositorio:"
           find "$MENU_TARGET" -maxdepth 1 -type f | sort

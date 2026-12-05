@@ -1,0 +1,138 @@
+name: Publicar codigo fuente del WebPort
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_original_mod_code:
+        description: "Incluir scripts/datos originales del mod. Activalo solo si tienes permiso para redistribuirlos."
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar la version exacta del codigo base de Psych Engine 1.0.1
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: 88562d66df67fd3034b7e2d6ce14b53fb24d2585
+          path: engine
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Descargar el repositorio del WebPort
+        uses: actions/checkout@v4
+        with:
+          path: project
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+
+      - name: Preparar el codigo fuente del motor y del WebPort
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="project/source-release"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/engine" "$OUT/webport" "$OUT/build"
+
+          # Codigo fuente real del motor en el commit fijado por el workflow de compilacion.
+          cp -a engine/source "$OUT/engine/"
+          cp engine/Project.xml engine/LICENSE engine/BUILDING.md engine/IMPORT_SOURCE_INFO.txt "$OUT/engine/"
+          if [[ -d engine/setup ]]; then cp -a engine/setup "$OUT/engine/"; fi
+          if [[ -d engine/docs ]]; then cp -a engine/docs "$OUT/engine/"; fi
+          if [[ -d engine/example_mods ]]; then cp -a engine/example_mods "$OUT/engine/"; fi
+
+          # Adaptadores y parches escritos para este WebPort.
+          cp -a project/webport/. "$OUT/webport/"
+          cp project/.github/workflows/build-vs-missa-web.yml "$OUT/build/"
+
+          cat > "$OUT/README.md" <<'EOF'
+          # Codigo fuente - VS Missasinfonia V3 WebPort
+
+          Este paquete reúne el código fuente de Psych Engine 1.0.1 y las adaptaciones propias del WebPort.
+
+          ## Carpetas
+
+          - `engine/`: código fuente de Psych Engine, su Project.xml y licencia original.
+          - `webport/`: adaptadores Haxe, manifiestos y parches del WebPort.
+          - `build/`: workflow que documenta los pasos de adaptación y compilación HTML5.
+          - `mod-original/`: solo aparece si el workflow se ejecutó con la opción de incluir el código original del mod.
+
+          ## Versiones usadas
+
+          - Base del motor: commit `88562d66df67fd3034b7e2d6ce14b53fb24d2585` del repositorio del proyecto, identificado como Psych Engine 1.0.1.
+          - Adaptaciones: archivos de la carpeta `webport/` de la rama seleccionada al ejecutar el workflow.
+
+          ## Compilación
+
+          Este paquete contiene el código del motor y las adaptaciones, pero no incluye automáticamente la música, imágenes ni otros recursos multimedia del mod. Para generar el juego completo también se necesitan los recursos que se puedan usar y redistribuir legalmente, además de las dependencias Haxe indicadas en el workflow.
+
+          ## Licencias y atribución
+
+          Conserva la licencia Apache 2.0 y los avisos de copyright incluidos con Psych Engine. Las adaptaciones de `webport/` pertenecen a sus respectivos autores.
+
+          Los recursos y el código original de VS Missasinfonia pertenecen a sus respectivos titulares. Su inclusión en este paquete no concede derechos adicionales sobre ellos. No publiques ni redistribuyas archivos originales del mod si no tienes autorización.
+          EOF
+
+          echo "Archivos del motor: $(find "$OUT/engine/source" -type f | wc -l)"
+          echo "Archivos WebPort: $(find "$OUT/webport" -type f | wc -l)"
+
+      - name: Descargar e incluir codigo original del mod (opcional)
+        if: inputs.include_original_mod_code
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/mariojr1317/vs-missa-1.0.1/releases/download/Psych-Engine-1.0.1/fnf_vs_missasinfonia_v3_fe527.zip" -o /tmp/vs-missasinfonia.zip
+          mkdir -p /tmp/mod-unpacked
+          unzip -q /tmp/vs-missasinfonia.zip -d /tmp/mod-unpacked
+
+          shopt -s dotglob nullglob
+          entries=(/tmp/mod-unpacked/*)
+          MOD_ROOT=/tmp/mod-unpacked
+          if [[ ${#entries[@]} -eq 1 && -d "${entries[0]}" ]]; then MOD_ROOT="${entries[0]}"; fi
+          if [[ -d "$MOD_ROOT/mods" ]]; then
+            mapfile -t mod_dirs < <(find "$MOD_ROOT/mods" -mindepth 1 -maxdepth 1 -type d)
+            if [[ ${#mod_dirs[@]} -eq 1 ]]; then MOD_ROOT="${mod_dirs[0]}"; fi
+          fi
+
+          DEST="project/source-release/mod-original"
+          mkdir -p "$DEST"
+          for folder in scripts data custom_events custom_notetypes weeks; do
+            if [[ -d "$MOD_ROOT/$folder" ]]; then
+              while IFS= read -r -d '' file; do
+                rel="${file#"$MOD_ROOT/"}"
+                mkdir -p "$DEST/$(dirname "$rel")"
+                cp "$file" "$DEST/$rel"
+              done < <(find "$MOD_ROOT/$folder" -type f \( -iname '*.lua' -o -iname '*.json' -o -iname '*.txt' \) -print0)
+            fi
+          done
+
+          echo "Archivos de codigo/datos del mod incluidos: $(find "$DEST" -type f | wc -l)"
+          echo "No se copiaron imagenes, audio, video ni otros binarios multimedia."
+
+      - name: Guardar y publicar source-release en la rama seleccionada
+        shell: bash
+        working-directory: project
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source-release
+          if git diff --cached --quiet; then
+            echo "source-release ya está actualizado; no hay cambios que guardar."
+            exit 0
+          fi
+          git commit -m "Publicar codigo fuente del WebPort"
+          git push origin "HEAD:${TARGET_BRANCH}"
